@@ -1,0 +1,26 @@
+<root BTCPP_format="4" main_tree_to_execute="FollowTrail">
+  <!--
+    Cruise variant of tracking_through_poses.xml (breadcrumb mode): identical
+    structure, FollowPath uses the TrackingCruise controller (GoalCritic disabled).
+    Selected by follow_server when enable_cruise_goalgate is true. See
+    docs/superpowers/specs/2026-06-15-follow-cruise-smoothness-design.md.
+  -->
+  <BehaviorTree ID="FollowTrail">
+    <PipelineSequence name="NavigateThroughPosesWithReplanning">
+      <RateController hz="2.0">
+        <RecoveryNode number_of_retries="1" name="ComputePathThroughPoses">
+          <ComputePathThroughPoses goals="{goals}" path="{path}" planner_id="GridBased"/>
+          <ClearEntireCostmap name="ClearGlobalCostmap-Context"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+        </RecoveryNode>
+      </RateController>
+      <KeepRunningUntilFailure>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="TrackingCruise" goal_checker_id="tracking_goal_checker"/>
+          <ClearEntireCostmap name="ClearLocalCostmap-Context"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </KeepRunningUntilFailure>
+    </PipelineSequence>
+  </BehaviorTree>
+</root>

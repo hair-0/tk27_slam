@@ -1,0 +1,67 @@
+<root BTCPP_format="4" main_tree_to_execute="FollowTrailFinal">
+  <!--
+    Breadcrumb-corridor FINAL-PARK BT for the person-follow executive's
+    APPROACHING_FINAL state when a breadcrumb trail is active
+    (follow_server dispatches start_through([crumbs…, behind_pose],
+    xml_name='tracking_final_through.xml')).
+
+    This is tracking_through_poses.xml MINUS the KeepRunningUntilFailure wrapper.
+    The continuous-follow BTs (tracking.xml / tracking_through_poses.xml) wrap
+    FollowPath in KeepRunningUntilFailure for continuous following and therefore
+    NEVER report SUCCEEDED; the final park needs a TERMINATING BT so FollowPath
+    can complete when the controller's tracking_goal_checker (xy 0.35 m) reports
+    the standoff reached. NavigateThroughPoses then returns SUCCEEDED, which
+    follow_server's _on_nav_done(True) -> notify_final_nav_result(True) needs to
+    drive APPROACHING_FINAL -> SUCCEEDED and finish the Follow goal
+    OK_PERSON_STATIONARY.
+
+    Relationship to tracking_final.xml: tracking_final.xml is the single-goal
+    (NavigateToPose) final park; this is the through-poses (NavigateThroughPoses)
+    final park that KEEPS the dropped breadcrumb corridor as the path to the
+    standoff instead of abandoning it at the hardest moment (the f3b park-failure
+    mechanism — review finding 9). Same full-path + 2 Hz replan + Tracking
+    controller + tracking_goal_checker as the continuous follow BTs, so the
+    dynamics match; the ONLY difference from tracking_through_poses.xml is the
+    absence of KeepRunningUntilFailure so the goal can complete.
+  -->
+  <BehaviorTree ID="FollowTrailFinal">
+    <!--
+      2026-06-14: wrapped in a Nav2 RecoveryNode (full recovery), same as
+      tracking_final.xml. Breadcrumb-corridor variant: ComputePathThroughPoses
+      goals="{goals}" with no GoalUpdater (re-sends NavigateThroughPoses goals).
+      Person-tuned: retries=3, Spin 0.78 rad, Wait 3 s, BackUp 0.25 m. Keeps the
+      terminating shape (no KeepRunningUntilFailure) so FollowPath can SUCCEED.
+      See docs/specs/2026-06-14-tracking-bt-recovery-design.md.
+    -->
+    <RecoveryNode number_of_retries="3" name="ApproachFinalRecovery">
+      <PipelineSequence name="NavigateThroughPosesToFinal">
+        <RateController hz="2.0">
+          <RecoveryNode number_of_retries="1" name="ComputePathThroughPoses">
+            <ComputePathThroughPoses goals="{goals}" path="{path}" planner_id="GridBased"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Context"
+                service_name="global_costmap/clear_entirely_global_costmap"/>
+          </RecoveryNode>
+        </RateController>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="Tracking" goal_checker_id="tracking_goal_checker"/>
+          <ClearEntireCostmap name="ClearLocalCostmap-Context"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </PipelineSequence>
+      <ReactiveFallback name="RecoveryFallback">
+        <GoalUpdated/>
+        <RoundRobin name="RecoveryActions">
+          <Sequence name="ClearingActions">
+            <ClearEntireCostmap name="ClearLocalCostmap-Subtree"
+                service_name="local_costmap/clear_entirely_local_costmap"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Subtree"
+                service_name="global_costmap/clear_entirely_global_costmap"/>
+          </Sequence>
+          <Spin spin_dist="0.78"/>
+          <Wait wait_duration="3"/>
+          <BackUp backup_dist="0.25" backup_speed="0.05"/>
+        </RoundRobin>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

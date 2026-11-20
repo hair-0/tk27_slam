@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "migration_date": "2026-10-13",
+  "scope": "algorithm-package-only",
+  "source_directory": "tk26_navigation/src/FAST_LIO_ROS2",
+  "source_repository_head": "f82e397b0fb7ea2e3b179b95e9488fb0f452d04b",
+  "source_package_last_commit": "b6b6989d928dd00b0ae8cd53fd21cce7d7f9f4dd",
+  "destination_directory": "tk27_slam/src/fast_lio",
+  "modified_files": [
+    "CMakeLists.txt",
+    "package.xml"
+  ],
+  "added_files": [
+    {
+      "path": "Log/.gitignore",
+      "sha256": "240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d"
+    },
+    {
+      "path": "PCD/.gitignore",
+      "sha256": "240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d"
+    }
+  ],
+  "files": [
+    {
+      "path": "CMakeLists.txt",
+      "source_sha256": "0c38c4c4fd791d17ee8d445faf15327402aa85f01b6081580546294127564de7",
+      "migrated_sha256": "fad198219d8864740628dc328fb78dd45b72b78b13fe9fd05c6eb324ba9014f0"
+    },
+    {
+      "path": "config/avia.yaml",
+      "source_sha256": "dd4d5e703cff7a6a007fa5ffc9fdc5d1a42459a3cc099baee3d763b48f5719f4",
+      "migrated_sha256": "dd4d5e703cff7a6a007fa5ffc9fdc5d1a42459a3cc099baee3d763b48f5719f4"
+    },
+    {
+      "path": "config/horizon.yaml",
+      "source_sha256": "15a1cfefcf2bfe19facfde95c8c9dffe26f096692199917d979ad32529bddc4e",
+      "migrated_sha256": "15a1cfefcf2bfe19facfde95c8c9dffe26f096692199917d979ad32529bddc4e"
+    },
+    {
+      "path": "config/mid360.yaml",
+      "source_sha256": "8a24981e910c3de4e9a672860764b72b6d863229374a773bd4136538ce6681ce",
+      "migrated_sha256": "8a24981e910c3de4e9a672860764b72b6d863229374a773bd4136538ce6681ce"
+    },
+    {
+      "path": "config/ouster64.yaml",
+      "source_sha256": "10588b8a0b83be167f8513185f42f03d80c3ae029d21c98fa93414260f425407",
+      "migrated_sha256": "10588b8a0b83be167f8513185f42f03d80c3ae029d21c98fa93414260f425407"
+    },
+    {
+      "path": "config/velodyne.yaml",
+      "source_sha256": "9c055bd342d3d21a58b49724269fd7117e8dc4eea431e40e977538a2297e46f7",
+      "migrated_sha256": "9c055bd342d3d21a58b49724269fd7117e8dc4eea431e40e977538a2297e46f7"
+    },
+    {
+      "path": "include/common_lib.h",
+      "source_sha256": "87c19c956ec4c9eb3ffaca6572b827e6bfe1fdff93a1cebe794af8acf26156f1",
+      "migrated_sha256": "87c19c956ec4c9eb3ffaca6572b827e6bfe1fdff93a1cebe794af8acf26156f1"
+    },
+    {
+      "path": "include/Exp_mat.h",
+      "source_sha256": "2c66d19ba16477618710239bebf1d4a89255de48a8df4127f7298151322ec3f1",
+      "migrated_sha256": "2c66d19ba16477618710239bebf1d4a89255de48a8df4127f7298151322ec3f1"
+    },
+    {
+      "path": "include/ikd-Tree/ikd_Tree.cpp",
+      "source_sha256": "ce778489731a4676248138405f8b06fb5a03b5a00c33af5ad71a9ace0f5f67ee",
+      "migrated_sha256": "ce778489731a4676248138405f8b06fb5a03b5a00c33af5ad71a9ace0f5f67ee"
+    },
+    {
+      "path": "include/ikd-Tree/ikd_Tree.h",
+      "source_sha256": "184f71938e7fd3a4e52cf859c3edf3152a9d290e52561641c33bbf8ccb186eb3",
+      "migrated_sha256": "184f71938e7fd3a4e52cf859c3edf3152a9d290e52561641c33bbf8ccb186eb3"
+    },
+    {
+      "path": "include/ikd-Tree/README.md",
+      "source_sha256": "eaec577cb43e2d29117a18af98450661f4ad5544d2c63daba1aad4d58e36a446",
+      "migrated_sha256": "eaec577cb43e2d29117a18af98450661f4ad5544d2c63daba1aad4d58e36a446"
+    },
+    {
+      "path": "include/IKFoM_toolkit/esekfom/esekfom.hpp",
+      "source_sha256": "1aee1b31a19d50a8ee4b3adf343f88df00c1216793b1dd4ceb9d98c9090f79f8",
+      "migrated_sha256": "1aee1b31a19d50a8ee4b3adf343f88df00c1216793b1dd4ceb9d98c9090f79f8"
+    },
+    {
+      "path": "include/IKFoM_toolkit/esekfom/util.hpp",
+      "source_sha256": "fbf382a63838d4f834117010bc3a0a4faa1ab0790b6ddc3085b090bc5a4874aa",
+      "migrated_sha256": "fbf382a63838d4f834117010bc3a0a4faa1ab0790b6ddc3085b090bc5a4874aa"
+    },
+    {
+      "path": "include/IKFoM_toolkit/mtk/build_manifold.hpp",
+      "source_sha256": "ffac8fb84909cf234c8663242ae0b509de0eca452df4fd9fbebdbcfc24e8a669",
+      "migrated_sha256": "ffac8fb84909cf234c8663242ae0b509de0eca452df4fd9fbebdbcfc24e8a669"
+    },
+    {
+      "path": "include/IKFoM_toolkit/mtk/src/mtkmath.hpp",
+      "source_sha256": "f56a4239516fdf56fb5fe7d9e4042d535526ab19228d942cc839bf2fc2eade3c",
+      "migrated_sha256": "f56a4239516fdf56fb5fe7d9e4042d535526ab19228d942cc839bf2fc2eade3c"
+    },
+    {
+      "path": "include/IKFoM_toolkit/mtk/src/SubManifold.hpp",
+      "source_sha256": "5381ac698347bccfc38c1165a22af457fb372cda1e986c4ca3a113012e795250",
+      "migrated_sha256": "5381ac698347bccfc38c1165a22af457fb372cda1e986c4ca3a113012e795250"
+    },
+    {
+      "path": "include/IKFoM_toolkit/mtk/src/vectview.hpp",
+      "source_sha256": "542fd83490ac26c10f52fe134ca6053dbd7d71a3e5a6a0f76ff20e8228607488",
+      "migrated_sha256": "542fd83490ac26c10f52fe134ca6053dbd7d71a3e5a6a0f76ff20e8228607488"
+    },
+    {
+      "path": "include/IKFoM_toolkit/mtk/startIdx.hpp",
+      "source_sha256": "952df182043fdfc8a5d26f5e889b5b405ed908eb1850391d95abebaf89e3d607",
+      "migrated_sha256": "952df182043fdfc8a5d26f5e889b5b405ed908eb1850391d95abebaf89e3d607"
+    },
+    {
+      "path": "include/IKFoM_toolkit/mtk/types/S2.hpp",
+      "source_sha256": "f861be0bbb1a80d968189c90f9ef6b8e56b5f4bb19a9043a2e41c9397c215d56",
+      "migrated_sha256": "f861be0bbb1a80d968189c90f9ef6b8e56b5f4bb19a9043a2e41c9397c215d56"
+    },
+    {
+      "path": "include/IKFoM_toolkit/mtk/types/SOn.hpp",
+      "source_sha256": "f2a7417bfe5fb8bfe8ad38bb9e1f9d1db1bc8e956dce7aa3e89e72583b319793",
+      "migrated_sha256": "f2a7417bfe5fb8bfe8ad38bb9e1f9d1db1bc8e956dce7aa3e89e72583b319793"
+    },
+    {
+      "path": "include/IKFoM_toolkit/mtk/types/vect.hpp",
+      "source_sha256": "b3c495ce75fe39241577abfc88c1cb84ca8d7b8316fa79e839c7e3cf30f726a4",
+      "migrated_sha256": "b3c495ce75fe39241577abfc88c1cb84ca8d7b8316fa79e839c7e3cf30f726a4"
+    },
+    {
+      "path": "include/IKFoM_toolkit/mtk/types/wrapped_cv_mat.hpp",
+      "source_sha256": "47c377167f870adf334553f8555de1581311e01f31862d75da0bba177c8e98f0",
+      "migrated_sha256": "47c377167f870adf334553f8555de1581311e01f31862d75da0bba177c8e98f0"
+    },
+    {
+      "path": "include/matplotlibcpp.h",
+      "source_sha256": "9363a639f196dbe557db7ca2f6422e8e576b25f22443842e7191e5aab89542fc",
+      "migrated_sha256": "9363a639f196dbe557db7ca2f6422e8e576b25f22443842e7191e5aab89542fc"
+    },
+    {
+      "path": "include/so3_math.h",
+      "source_sha256": "81f39a0f80f14057220d97107041707a400e82d715713b861974d161bcccb96a",
+      "migrated_sha256": "81f39a0f80f14057220d97107041707a400e82d715713b861974d161bcccb96a"
+    },
+    {
+      "path": "include/use-ikfom.hpp",
+      "source_sha256": "cc4a2549ffb877a2c1e31ac7e5e3d34a09457168b3d3d2d0dd1e0ca7a9f02584",
+      "migrated_sha256": "cc4a2549ffb877a2c1e31ac7e5e3d34a09457168b3d3d2d0dd1e0ca7a9f02584"
+    },
+    {
+      "path": "launch/gdb_debug_example.launch",
+      "source_sha256": "124ec59910625f048fd29df9d6796a2fd96bfc552b08f5516eb7d2048f4283dc",
+      "migrated_sha256": "124ec59910625f048fd29df9d6796a2fd96bfc552b08f5516eb7d2048f4283dc"
+    },
+    {
+      "path": "launch/mapping.launch.py",
+      "source_sha256": "999e422c4a0a7f40785bfe7be5d2ebaae993c5e3f5642560e3ffce2b302c69ff",
+      "migrated_sha256": "999e422c4a0a7f40785bfe7be5d2ebaae993c5e3f5642560e3ffce2b302c69ff"
+    },
+    {
+      "path": "LICENSE",
+      "source_sha256": "189b1af95d661151e054cea10c91b3d754e4de4d3fecfb074c1fb29476f7167b",
+      "migrated_sha256": "189b1af95d661151e054cea10c91b3d754e4de4d3fecfb074c1fb29476f7167b"
+    },
+    {
+      "path": "msg/Pose6D.msg",
+      "source_sha256": "730ca61a509a953fbd80c7a559108cce235b725d53740e43f19f9f44557791e5",
+      "migrated_sha256": "730ca61a509a953fbd80c7a559108cce235b725d53740e43f19f9f44557791e5"
+    },
+    {
+      "path": "package.xml",
+      "source_sha256": "6219fc1775521f5b5063ea4c4542e4da2703e1de6ad26ca69c9ba8fbaa45c142",
+      "migrated_sha256": "151135d43dd7df9acc4dc1f20dc7489979b7f17af44b7124f35675d873a65da3"
+    },
+    {
+      "path": "README.md",
+      "source_sha256": "8c4573aff763c0f3d3fe2c6d7f019413f3191710624327b4d173b74c6ff7cf1e",
+      "migrated_sha256": "8c4573aff763c0f3d3fe2c6d7f019413f3191710624327b4d173b74c6ff7cf1e"
+    },
+    {
+      "path": "rviz/fastlio.rviz",
+      "source_sha256": "e4e6368620c8b12582144322aa49f746f6599f3a8362b08db529c7113f1af917",
+      "migrated_sha256": "e4e6368620c8b12582144322aa49f746f6599f3a8362b08db529c7113f1af917"
+    },
+    {
+      "path": "rviz_cfg/.gitignore",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "migrated_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "rviz_cfg/loam_livox.rviz",
+      "source_sha256": "83fd7d4ed764e592c3bff1b1ccf7f1fbbb0f96dbc29feacd207071e0ce6b8cbe",
+      "migrated_sha256": "83fd7d4ed764e592c3bff1b1ccf7f1fbbb0f96dbc29feacd207071e0ce6b8cbe"
+    },
+    {
+      "path": "src/IMU_Processing.hpp",
+      "source_sha256": "ffe10d18e18f58fa7d4b9764b52b93dd2073ca03552a91dbe771a4dead28fede",
+      "migrated_sha256": "ffe10d18e18f58fa7d4b9764b52b93dd2073ca03552a91dbe771a4dead28fede"
+    },
+    {
+      "path": "src/laserMapping.cpp",
+      "source_sha256": "b235136165454bf4be13a5df96e1cd8a268eca4568b09f97069c0e3b4e697c74",
+      "migrated_sha256": "b235136165454bf4be13a5df96e1cd8a268eca4568b09f97069c0e3b4e697c74"
+    },
+    {
+      "path": "src/preprocess.cpp",
+      "source_sha256": "e127f3619ac58a12f50156830416383169de10d7b5aa65f86506eff7fd7b6477",
+      "migrated_sha256": "e127f3619ac58a12f50156830416383169de10d7b5aa65f86506eff7fd7b6477"
+    },
+    {
+      "path": "src/preprocess.h",
+      "source_sha256": "e62dc5854cd5d04c4c27623e6459ce17251320aaf12087962aa40e7c4f8054e3",
+      "migrated_sha256": "e62dc5854cd5d04c4c27623e6459ce17251320aaf12087962aa40e7c4f8054e3"
+    }
+  ]
+}

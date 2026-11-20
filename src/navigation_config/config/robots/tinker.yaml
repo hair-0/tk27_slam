@@ -1,0 +1,10 @@
+# Footprint from tk25_basic/tinker_robot_config/robots/_common/robot.yaml.
+map_frame: map
+odom_frame: odom
+base_frame: base_link
+scan_topic: scan
+raw_odom_topic: tracer/odom
+odom_topic: odometry/filtered
+cmd_vel_topic: cmd_vel
+footprint: "[[0.25,0.25],[0.25,-0.25],[-0.7,-0.25],[-0.7,0.25]]"
+

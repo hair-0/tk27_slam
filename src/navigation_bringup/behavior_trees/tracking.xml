@@ -1,0 +1,53 @@
+<root BTCPP_format="4" main_tree_to_execute="FollowPoint">
+  <!--
+    Person-follow BT (single standoff goal). Drives the MPPI `Tracking`
+    controller toward the latest standoff pose, re-planned at 2 Hz so the path
+    always tracks the moving person, and held open by KeepRunningUntilFailure so
+    a momentary "Reached the goal!" never terminates the follow — the next tick
+    re-plans to the person's new position.
+
+    NOTE (2026-06-11, F3 attempt 6 — BUG-F3-4 fix): the path is passed to
+    FollowPath in FULL. A previous revision inserted
+    `TruncatePath distance="0.2"` here, which made the robot stand still: the
+    truncated path's end pose sat 0.2 m ahead of the robot, INSIDE the
+    `tracking_goal_checker` xy_goal_tolerance of 0.35 m, so the controller's goal
+    checker reported "Reached the goal!" on EVERY tick and commanded zero
+    velocity — the robot never moved (76× "Failed to make progress" / frozen
+    cmd_vel in the F3 sim, attempts 4–5). With the full path the goal checker
+    compares against the TRUE standoff goal, MPPI drives forward normally
+    (~0.5 m/s in sim), and the robot parks within tolerance behind the person.
+    The default NavigateToPose BT passes the full path for the same reason. See
+    navigation_bringup/README.md (2026-06-11 changelog) and the F3 runbook
+    attempt-6 bisect.
+  -->
+  <BehaviorTree ID="FollowPoint">
+    <!--
+      2026-06-14: added the SAFE inner recovery only — RecoveryNode(retries=1)
+      around ComputePathToPose (clears global costmap) and around FollowPath
+      (clears local costmap), still inside KeepRunningUntilFailure. NO outer
+      RoundRobin / Spin / BackUp: active following must not rotate the camera off
+      the person or reverse near them; transient nav failures self-heal via the
+      2 Hz re-plan + follow_server re-dispatch. The disruptive recoveries live
+      only in the terminating final-park BTs (tracking_final*.xml). See
+      docs/specs/2026-06-14-tracking-bt-recovery-design.md.
+    -->
+    <PipelineSequence name="NavigateWithReplanning">
+      <RateController hz="2.0">
+        <GoalUpdater input_goal="{goal}" output_goal="{updated_goal}">
+          <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+            <ComputePathToPose goal="{updated_goal}" path="{path}" planner_id="GridBased"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Context"
+                service_name="global_costmap/clear_entirely_global_costmap"/>
+          </RecoveryNode>
+        </GoalUpdater>
+      </RateController>
+      <KeepRunningUntilFailure>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="Tracking" goal_checker_id="tracking_goal_checker"/>
+          <ClearEntireCostmap name="ClearLocalCostmap-Context"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </KeepRunningUntilFailure>
+    </PipelineSequence>
+  </BehaviorTree>
+</root>

@@ -1,0 +1,31 @@
+# 复制为 robot.yaml 后填写实车配置。相对路径以该 YAML 所在目录为基准。
+common:
+  use_sim_time: false  # 录包回放时改为 true，并播放 /clock。
+  namespace: ""  # 单车使用根命名空间。
+
+mid360:
+  config_path: MID360_config.json
+
+slam:
+  backend: fast_lio  # 也可用 kiss_icp。
+  # 省略以下文件时，使用 slam_bringup 安装的参数。
+  # mount_file: robot_mount.yaml
+  # odometry_params_file: fast_lio.yaml
+  # scan_params_file: scan.yaml
+  # slam_params_file: slam_toolbox.yaml
+  # 续建时同时填写位姿图路径（或前缀）及 [x, y, yaw]（米、米、弧度）。
+  # pose_graph: maps/site
+  # start_pose: [0.0, 0.0, 0.0]
+
+rviz:
+  map_topic: map
+  scan_topic: scan
+  # rviz_config: mapping.rviz
+  # map_frame: map
+
+nav2:
+  controller: dwb  # 也可用 mppi。
+  # 省略 robot_file 时，使用 navigation_config 安装的 tinker_slam.yaml。
+  # robot_file: tinker_slam.yaml
+  # overrides: nav2_overrides.yaml
+  # input_timeout: 60

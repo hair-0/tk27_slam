@@ -1,0 +1,39 @@
+<root BTCPP_format="4" main_tree_to_execute="FollowTrail">
+  <!--
+    Person-follow BT (breadcrumb trail via NavigateThroughPoses). Same design as
+    tracking.xml but threads the dropped breadcrumb poses with the standoff goal
+    as the final pose, re-planned at 2 Hz and held open by KeepRunningUntilFailure.
+
+    NOTE (2026-06-11, F3 attempt 6 — BUG-F3-4 fix): the path is passed to
+    FollowPath in FULL (the earlier `TruncatePath distance="0.2"` froze the robot
+    — its 0.2 m stub sat inside the 0.35 m tracking_goal_checker tolerance, so the
+    controller reported "Reached the goal!" every tick and commanded zero
+    velocity). See tracking.xml's note + the F3 runbook attempt-6 bisect.
+  -->
+  <BehaviorTree ID="FollowTrail">
+    <!--
+      2026-06-14: added the SAFE inner recovery only — RecoveryNode(retries=1)
+      around ComputePathThroughPoses (clears global costmap) and around FollowPath
+      (clears local costmap), still inside KeepRunningUntilFailure. NO outer
+      RoundRobin / Spin / BackUp (see tracking.xml's note). Breadcrumb variant:
+      ComputePathThroughPoses goals="{goals}", no GoalUpdater. See
+      docs/specs/2026-06-14-tracking-bt-recovery-design.md.
+    -->
+    <PipelineSequence name="NavigateThroughPosesWithReplanning">
+      <RateController hz="2.0">
+        <RecoveryNode number_of_retries="1" name="ComputePathThroughPoses">
+          <ComputePathThroughPoses goals="{goals}" path="{path}" planner_id="GridBased"/>
+          <ClearEntireCostmap name="ClearGlobalCostmap-Context"
+              service_name="global_costmap/clear_entirely_global_costmap"/>
+        </RecoveryNode>
+      </RateController>
+      <KeepRunningUntilFailure>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="Tracking" goal_checker_id="tracking_goal_checker"/>
+          <ClearEntireCostmap name="ClearLocalCostmap-Context"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </KeepRunningUntilFailure>
+    </PipelineSequence>
+  </BehaviorTree>
+</root>

@@ -1,0 +1,7 @@
+global_costmap:
+  global_costmap:
+    ros__parameters:
+      rolling_window: false
+      track_unknown_space: true
+      plugins: [static_layer, obstacle_layer, inflation_layer]
+

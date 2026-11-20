@@ -1,0 +1,71 @@
+<root BTCPP_format="4" main_tree_to_execute="ApproachFinal">
+  <!--
+    Final-approach BT for the person-follow executive's APPROACHING_FINAL state
+    (follow_server.start_single(goal, xml_name='tracking_final.xml')).
+
+    Unlike tracking.xml / tracking_through_poses.xml (which wrap FollowPath in
+    KeepRunningUntilFailure for continuous following and therefore NEVER report
+    SUCCEEDED), this BT lets FollowPath TERMINATE when the controller's
+    tracking_goal_checker (xy 0.35 m) reports the standoff reached. The
+    NavigateToPose action then returns SUCCEEDED, which is exactly what
+    follow_server's _on_nav_done(True) -> notify_final_nav_result(True) needs to
+    transition the state machine APPROACHING_FINAL -> SUCCEEDED and finish the
+    Follow goal OK_PERSON_STATIONARY (spec §design "navigate with
+    tracking_goal_checker tolerances. Success -> result OK_PERSON_STATIONARY").
+
+    Same full-path + 2 Hz replan + Tracking controller + tracking_goal_checker as
+    the continuous follow BTs, so the dynamics match — the ONLY difference is the
+    absence of KeepRunningUntilFailure so the goal can complete. Added in F3
+    attempt 6 alongside the TruncatePath removal (BUG-F3-4 fix): once the robot
+    actually moves, the final park has to be able to COMPLETE, which the
+    KeepRunningUntilFailure tracking BT cannot do (it loops forever at the goal,
+    so the Follow goal would TIME OUT instead of succeeding). See the F3 runbook
+    attempt-6 entry + navigation_bringup/README.md changelog.
+  -->
+  <BehaviorTree ID="ApproachFinal">
+    <!--
+      2026-06-14: wrapped in a Nav2 RecoveryNode (full recovery). This is a
+      TERMINATING final park (the last chance before follow_server goes
+      ABORTED_NAV_FAILED), so it gets the disruptive recoveries the continuous
+      trees can't use. Person-tuned vs the stock default BT: retries=3 (not 6),
+      Spin 0.78 rad/45° (not 1.57), Wait 3 s (not 5), BackUp 0.25 m (not 0.30)
+      — bounded so the park stays inside the follow timeout, and a 45° spin
+      limits the front sweep toward the (in-front) person. If the person moves
+      past resume_displacement, follow_server cancels this goal
+      (APPROACHING_FINAL -> TRACKING), so recovery can't strand a stale park.
+      See docs/specs/2026-06-14-tracking-bt-recovery-design.md.
+    -->
+    <RecoveryNode number_of_retries="3" name="ApproachFinalRecovery">
+      <PipelineSequence name="NavigateWithReplanning">
+        <RateController hz="2.0">
+          <GoalUpdater input_goal="{goal}" output_goal="{updated_goal}">
+            <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+              <ComputePathToPose goal="{updated_goal}" path="{path}" planner_id="GridBased"/>
+              <ClearEntireCostmap name="ClearGlobalCostmap-Context"
+                  service_name="global_costmap/clear_entirely_global_costmap"/>
+            </RecoveryNode>
+          </GoalUpdater>
+        </RateController>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="Tracking" goal_checker_id="tracking_goal_checker"/>
+          <ClearEntireCostmap name="ClearLocalCostmap-Context"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </PipelineSequence>
+      <ReactiveFallback name="RecoveryFallback">
+        <GoalUpdated/>
+        <RoundRobin name="RecoveryActions">
+          <Sequence name="ClearingActions">
+            <ClearEntireCostmap name="ClearLocalCostmap-Subtree"
+                service_name="local_costmap/clear_entirely_local_costmap"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Subtree"
+                service_name="global_costmap/clear_entirely_global_costmap"/>
+          </Sequence>
+          <Spin spin_dist="0.78"/>
+          <Wait wait_duration="3"/>
+          <BackUp backup_dist="0.25" backup_speed="0.05"/>
+        </RoundRobin>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>

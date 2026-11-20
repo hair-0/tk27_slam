@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Use the caller's Python environment or an explicit ROS-compatible interpreter.
+set -euo pipefail
+exec "${MAP_STUDIO_PYTHON:-python3}" -m map_studio.server "$@"

@@ -1,0 +1,30 @@
+<root BTCPP_format="4" main_tree_to_execute="FollowPoint">
+  <!--
+    Cruise variant of tracking.xml: identical structure, but FollowPath uses the
+    TrackingCruise controller (GoalCritic disabled) so the base does not brake to
+    "arrive" at the moving standoff goal during TRACKING. Selected by follow_server
+    when enable_cruise_goalgate is true. The terminating final park still uses the
+    braking Tracking profile (tracking_final*.xml). See
+    docs/superpowers/specs/2026-06-15-follow-cruise-smoothness-design.md.
+  -->
+  <BehaviorTree ID="FollowPoint">
+    <PipelineSequence name="NavigateWithReplanning">
+      <RateController hz="2.0">
+        <GoalUpdater input_goal="{goal}" output_goal="{updated_goal}">
+          <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+            <ComputePathToPose goal="{updated_goal}" path="{path}" planner_id="GridBased"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Context"
+                service_name="global_costmap/clear_entirely_global_costmap"/>
+          </RecoveryNode>
+        </GoalUpdater>
+      </RateController>
+      <KeepRunningUntilFailure>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="TrackingCruise" goal_checker_id="tracking_goal_checker"/>
+          <ClearEntireCostmap name="ClearLocalCostmap-Context"
+              service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </KeepRunningUntilFailure>
+    </PipelineSequence>
+  </BehaviorTree>
+</root>

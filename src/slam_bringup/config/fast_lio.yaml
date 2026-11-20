@@ -1,0 +1,58 @@
+# Operational MID360 parameters for slam_bringup/odometry.launch.py.
+# Registration, IMU noise and lidar-to-IMU extrinsics retain the existing baseline.
+/**:
+  ros__parameters:
+    use_sim_time: false
+    feature_extract_enable: false
+    point_filter_num: 3
+    max_iteration: 2
+    filter_size_surf: 0.5
+    filter_size_map: 0.5
+    cube_side_length: 1000.0
+
+    common:
+      lid_topic: livox/lidar  # Raw fields and per-point timestamps must be preserved.
+      imu_topic: livox/imu
+      time_sync_en: false
+      time_offset_lidar_to_imu: 0.0
+      max_lidar_buffer: 20
+      max_imu_buffer: 2000
+
+    preprocess:
+      lidar_type: 4  # MID360 PointCloud2; type 1 requires Livox CustomMsg.
+      scan_line: 4
+      blind: 0.5
+      timestamp_unit: 3  # Absolute nanoseconds from the existing Livox driver.
+      timestamp_is_absolute: true
+      max_scan_duration: 1.0
+      scan_rate: 10
+
+    mapping:
+      acc_cov: 0.1
+      gyr_cov: 0.1
+      b_acc_cov: 0.0001
+      b_gyr_cov: 0.0001
+      fov_degree: 360.0
+      det_range: 100.0
+      extrinsic_est_en: false  # The adapter and scan conversion use the same fixed calibration.
+      # LiDAR -> IMU; this is not the mounting transform to base_link.
+      extrinsic_T: [-0.011, -0.02329, 0.04412]
+      extrinsic_R: [1.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0,
+                    0.0, 0.0, 1.0]
+
+    publish:
+      tf_en: false  # The base odometry adapter owns the dynamic odom TF.
+      path_en: true
+      path_history_limit: 2000
+      effect_map_en: false
+      map_en: false  # Legacy accumulated-map publisher has no size bound.
+      scan_publish_en: true
+      dense_publish_en: false  # World cloud uses registration downsampling.
+      scan_bodyframe_pub_en: true  # Body cloud retains the preprocessed deskewed points.
+
+    runtime_pos_log_enable: false
+    output_directory: ./fast_lio_output
+    map_file_path: map.pcd
+    pcd_save:
+      pcd_save_en: false  # PCD accumulation/save is outside this odometry entry.

@@ -1,0 +1,221 @@
+{
+  "date": "2026-10-14",
+  "source_package_commit": "f835e956a2ae5821bc18afb7d398bd10cc37ce67",
+  "files": [
+    {
+      "source": "tk26_navigation/src/kiss-icp/ros/CMakeLists.txt",
+      "migrated": "CMakeLists.txt",
+      "source_sha256": "24b397a490ee05f326408ee8b6cd1b5637a035a8d2149cc3cb4727a56685b350"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/ros/launch/odometry.launch.py",
+      "migrated": "launch/odometry.launch.py",
+      "source_sha256": "dd7c865db527d26feee64ab1a48bc11b8a0b62833a1347b43493f984907af4f9"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/ros/LICENSE",
+      "migrated": "LICENSE",
+      "source_sha256": "228133b9f9e75fab04a49b2e15d10c94e7ed5f889eff6ee8a1b03f8433801cba"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/ros/package.xml",
+      "migrated": "package.xml",
+      "source_sha256": "72efb38e748de52e3d8763af55d44f8cc7280cdc55a901c5c5b4e5321b0a288b"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/ros/README.md",
+      "migrated": "README.md",
+      "source_sha256": "968ffe1e7bc983947dbc5afb02407e6cf38007c4663b6a0f9ed81458cfd2f4d5"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/ros/rviz/kiss_icp.rviz",
+      "migrated": "rviz/kiss_icp.rviz",
+      "source_sha256": "6f304300dc7ff96d1054e2157cd9c9c9d83766889cf52d19362faec3af612595"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/ros/src/OdometryServer.cpp",
+      "migrated": "src/OdometryServer.cpp",
+      "source_sha256": "e923302a86359b7c5db26afd596bb1fbdd85b056ec2620b762cb81c9815e13f9"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/ros/src/OdometryServer.hpp",
+      "migrated": "src/OdometryServer.hpp",
+      "source_sha256": "75275f0e0441fc4de8704c834ec40522e09ba1bdac6195afa77ecfc73d91b427"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/ros/src/Utils.hpp",
+      "migrated": "src/Utils.hpp",
+      "source_sha256": "a7567656e0be4f9dc0e269315b804e1ed4fb04e913edda8932054d0cb43435f4"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/eigen/eigen.cmake",
+      "migrated": "cpp/kiss_icp/3rdparty/eigen/eigen.cmake",
+      "source_sha256": "b2d553408d852b725d5247e303d28a7b6dfec353484806b84cc45dd0310257a7"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/eigen/eigen.patch",
+      "migrated": "cpp/kiss_icp/3rdparty/eigen/eigen.patch",
+      "source_sha256": "55f8a35b9c6ec389b5b6cad8c9ed868d76f02c05df4c0c9c0f9eeebea31da3e6"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/eigen/LICENSE",
+      "migrated": "cpp/kiss_icp/3rdparty/eigen/LICENSE",
+      "source_sha256": "4db6561ac96c94942817f0c489282a219e5fd8ed374e2dfd58d85f48aff3ebf9"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/find_dependencies.cmake",
+      "migrated": "cpp/kiss_icp/3rdparty/find_dependencies.cmake",
+      "source_sha256": "ec87c54107db72378fc1ff011753785142a42c0d9e72b6322793637cb652bb32"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/sophus/LICENSE",
+      "migrated": "cpp/kiss_icp/3rdparty/sophus/LICENSE",
+      "source_sha256": "5902ef3f0eebdc4f95329241b98d6c72dca8d6eb46dda6085776229847ae3d43"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/sophus/sophus.cmake",
+      "migrated": "cpp/kiss_icp/3rdparty/sophus/sophus.cmake",
+      "source_sha256": "39ff2c08016cfa7ad147ce6a60eb95d8f127698d517766944adbe6c5530d9e43"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/sophus/sophus.patch",
+      "migrated": "cpp/kiss_icp/3rdparty/sophus/sophus.patch",
+      "source_sha256": "ff5f2f971559e1cce5551a07c9c4b17968fc7108050b69faf8738d9287930213"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/tbb/LICENSE",
+      "migrated": "cpp/kiss_icp/3rdparty/tbb/LICENSE",
+      "source_sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/tbb/tbb.cmake",
+      "migrated": "cpp/kiss_icp/3rdparty/tbb/tbb.cmake",
+      "source_sha256": "e073287d487b11d4fe571007435efc9b71c25dd7817602b1848ba34f2aadb556"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/tsl_robin/LICENSE",
+      "migrated": "cpp/kiss_icp/3rdparty/tsl_robin/LICENSE",
+      "source_sha256": "c6d8730e3b6e305f814ecf48c07216132d219f7c0dadfb2774d4382d18ea205b"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/3rdparty/tsl_robin/tsl_robin.cmake",
+      "migrated": "cpp/kiss_icp/3rdparty/tsl_robin/tsl_robin.cmake",
+      "source_sha256": "6e6c8d75a922f7ce3168944844b84b2e3a405ace8d414762860d69fda0c67957"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/cmake/CompilerOptions.cmake",
+      "migrated": "cpp/kiss_icp/cmake/CompilerOptions.cmake",
+      "source_sha256": "e825708adcffaff3b9a6d85acacf190bcd1c0ffe93b06d5bb0896a08147bb5de"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/CMakeLists.txt",
+      "migrated": "cpp/kiss_icp/CMakeLists.txt",
+      "source_sha256": "e3041dae4dfb73fc4fb6950b675dfb65706c4abb78deda06f50de0674537d6d7"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/CMakeLists.txt",
+      "migrated": "cpp/kiss_icp/core/CMakeLists.txt",
+      "source_sha256": "bb70c2a01fcd860713319cf30fe909c454c3642ab239498bf4db70c4f5551b15"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/Deskew.cpp",
+      "migrated": "cpp/kiss_icp/core/Deskew.cpp",
+      "source_sha256": "29f2f7ab97572ad52911032d9f5d3d53dd525bb5673ca9ee7780d6caebb63b0a"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/Deskew.hpp",
+      "migrated": "cpp/kiss_icp/core/Deskew.hpp",
+      "source_sha256": "e281bb495e5b34a051abf54cf39167ca7a06b561c4def6dbae876e6a05010f42"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/Preprocessing.cpp",
+      "migrated": "cpp/kiss_icp/core/Preprocessing.cpp",
+      "source_sha256": "588b7310482ccf244ebdb1b2b697d4f6773a04cb44d5acf686e26b8f527bff36"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/Preprocessing.hpp",
+      "migrated": "cpp/kiss_icp/core/Preprocessing.hpp",
+      "source_sha256": "ddc12c47b5a60df2933fb2a4f730ab0acb7a82b5c107d21d46e364fddcab7eab"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/Registration.cpp",
+      "migrated": "cpp/kiss_icp/core/Registration.cpp",
+      "source_sha256": "59aafd612c81710e9cbd0a24bd3e3c4844c9595062212e99aaf38ea62815fa48"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/Registration.hpp",
+      "migrated": "cpp/kiss_icp/core/Registration.hpp",
+      "source_sha256": "b26c81a75f183617068ccc6406a8feb30b647bf5001d21b808d0181fdf32974c"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/Threshold.cpp",
+      "migrated": "cpp/kiss_icp/core/Threshold.cpp",
+      "source_sha256": "5d4b8d56b4ed6e30ff8c2420e4d9d14174986e4f9a408a5caed8a05974d485e4"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/Threshold.hpp",
+      "migrated": "cpp/kiss_icp/core/Threshold.hpp",
+      "source_sha256": "a7e1cf7a2ac978d32e0270f160ec6661f683d3866ac2c5941091e36c88c0de4f"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/VoxelHashMap.cpp",
+      "migrated": "cpp/kiss_icp/core/VoxelHashMap.cpp",
+      "source_sha256": "5aa3129e18a9660588d9e39c53beb23cc8afaeea83a57def0ecfcda80919c886"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/VoxelHashMap.hpp",
+      "migrated": "cpp/kiss_icp/core/VoxelHashMap.hpp",
+      "source_sha256": "38fbe4b41afee6ba0d0e604e32869d679dc3e6a4e1e8082967f64d634ddfc5ec"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/VoxelUtils.cpp",
+      "migrated": "cpp/kiss_icp/core/VoxelUtils.cpp",
+      "source_sha256": "6cd35e1218f91fa43b5ba02e4e7145e48b68f4830dbcfa1c325dd2399bcbaa45"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/core/VoxelUtils.hpp",
+      "migrated": "cpp/kiss_icp/core/VoxelUtils.hpp",
+      "source_sha256": "0966c40b97fa3541ff4239009932b9560da9e6deea51e7b69ecc4fc228ac1e56"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/LICENSE",
+      "migrated": "cpp/kiss_icp/LICENSE",
+      "source_sha256": "228133b9f9e75fab04a49b2e15d10c94e7ed5f889eff6ee8a1b03f8433801cba"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/metrics/CMakeLists.txt",
+      "migrated": "cpp/kiss_icp/metrics/CMakeLists.txt",
+      "source_sha256": "2bf2957c550161975f2d552974545aa4371ced5ac811de198821295b44154009"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/metrics/Metrics.cpp",
+      "migrated": "cpp/kiss_icp/metrics/Metrics.cpp",
+      "source_sha256": "e0f2c8edc0bd1aa80cc64788d5940677fd0736312c587d7a6c88f5866e7e0e4e"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/metrics/Metrics.hpp",
+      "migrated": "cpp/kiss_icp/metrics/Metrics.hpp",
+      "source_sha256": "b3fac06a95569e3ca13fa2dd9b5518902240b4ffdbe068232f7e864786973273"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/pipeline/CMakeLists.txt",
+      "migrated": "cpp/kiss_icp/pipeline/CMakeLists.txt",
+      "source_sha256": "e6a6a59e4396e3dd020f7495ddb20591af088adecc39be140405441c619112a0"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/pipeline/KissICP.cpp",
+      "migrated": "cpp/kiss_icp/pipeline/KissICP.cpp",
+      "source_sha256": "04a02fd34c108428e5c0ecf03ce5d3ef1880a5022b59b93a476c3a3af44694e0"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/pipeline/KissICP.hpp",
+      "migrated": "cpp/kiss_icp/pipeline/KissICP.hpp",
+      "source_sha256": "d16981dfa58120cb5f041a01d16965e4896d12bf6f0ab9b1c07b773c31a4a089"
+    },
+    {
+      "source": "tk26_navigation/src/kiss-icp/cpp/kiss_icp/README.md",
+      "migrated": "cpp/kiss_icp/README.md",
+      "source_sha256": "2e30c516fc5d2c7055e9a16e7a1aef442cc894f19d9230637cf797d9c759a7d6"
+    }
+  ]
+}

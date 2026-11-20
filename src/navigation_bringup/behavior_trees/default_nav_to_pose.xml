@@ -1,0 +1,45 @@
+<!--
+  Default NavigateToPose BT for THIS workspace.
+
+  Identical to Humble's stock nav2_bt_navigator
+  navigate_to_pose_w_replanning_and_recovery.xml EXCEPT the FollowPath node names
+  its controller and goal checker explicitly:
+      controller_id="FollowPath"  goal_checker_id="general_goal_checker"
+  The stock XML leaves goal_checker_id empty. That only resolves on Humble's
+  controller_server when EXACTLY ONE goal checker is configured; this workspace
+  loads two (general_goal_checker + tracking_goal_checker), so an empty id errors
+  "goal_checker name '' does not exist" and breaks ALL default navigation. Naming
+  the ids here fixes that without disturbing the tracking BTs. See
+  navigation_bringup/README.md (2026-06-11 changelog) and
+  test_f0_bt_params_crosscheck.py.
+-->
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+      <PipelineSequence name="NavigateWithReplanning">
+        <RateController hz="1.0">
+          <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+            <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Context" service_name="global_costmap/clear_entirely_global_costmap"/>
+          </RecoveryNode>
+        </RateController>
+        <RecoveryNode number_of_retries="1" name="FollowPath">
+          <FollowPath path="{path}" controller_id="FollowPath" goal_checker_id="general_goal_checker"/>
+          <ClearEntireCostmap name="ClearLocalCostmap-Context" service_name="local_costmap/clear_entirely_local_costmap"/>
+        </RecoveryNode>
+      </PipelineSequence>
+      <ReactiveFallback name="RecoveryFallback">
+        <GoalUpdated/>
+        <RoundRobin name="RecoveryActions">
+          <Sequence name="ClearingActions">
+            <ClearEntireCostmap name="ClearLocalCostmap-Subtree" service_name="local_costmap/clear_entirely_local_costmap"/>
+            <ClearEntireCostmap name="ClearGlobalCostmap-Subtree" service_name="global_costmap/clear_entirely_global_costmap"/>
+          </Sequence>
+          <Spin spin_dist="1.57"/>
+          <Wait wait_duration="5"/>
+          <BackUp backup_dist="0.30" backup_speed="0.05"/>
+        </RoundRobin>
+      </ReactiveFallback>
+    </RecoveryNode>
+  </BehaviorTree>
+</root>
