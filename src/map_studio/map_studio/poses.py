@@ -30,7 +30,9 @@ def default_maps_dir():
     env = os.environ.get('MAP_STUDIO_MAPS_DIR')
     if env:
         return Path(env).expanduser()
-    return Path.home() / '.local/share/tk27_slam/maps'
+    from navigation_bringup.workspace import workspace_root
+
+    return workspace_root() / 'data' / 'maps'
 
 
 _SOURCE_HINT = 'set MAP_STUDIO_MAPS_DIR or pass maps_dir to use the current map directory'

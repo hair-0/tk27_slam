@@ -38,34 +38,56 @@ def _launch(*args):
     return ['ros2', 'launch', *args]
 
 
-def _resume_args(profile, maps_dir):
+def _resume_options(profile, maps_dir):
     if profile.map_name is None and profile.start_pose is None:
-        return []
+        return {}
     if profile.map_name is None or profile.start_pose is None:
         raise ValueError('continuing a map requires both map_name and start_pose')
     from slam_bringup.mapping import read_resume
 
     prefix = Path(maps_dir) / check_map_name(profile.map_name)
     pose = profile.start_pose
-    encoded = json.dumps([pose.x, pose.y, pose.yaw])
+    start_pose = [pose.x, pose.y, pose.yaw]
     try:
-        prefix, _ = read_resume(f'{prefix}.posegraph', encoded)
+        prefix, _ = read_resume(f'{prefix}.posegraph', json.dumps(start_pose))
     except RuntimeError as error:
         raise ValueError(str(error)) from error
-    return [f'pose_graph:={prefix}.posegraph', f'start_pose:={encoded}']
+    return {'pose_graph': f'{prefix}.posegraph', 'start_pose': start_pose}
 
 
-def _robot_drivers(mid360_config):
-    if mid360_config is None:
-        raise ValueError('robot profiles require --mid360-config on the Map Studio server')
-    config = Path(mid360_config).expanduser().resolve()
-    if not config.is_file():
-        raise ValueError(f'MID360 configuration is not a file: {config}')
+def _robot_arguments(robot_config, component, overrides=None):
+    try:
+        from navigation_bringup.profile import launch_arguments
+
+        arguments = launch_arguments(robot_config, component, overrides=overrides)
+    except (ImportError, LookupError, OSError, RuntimeError) as error:
+        raise ValueError(f'unable to configure {component}: {error}') from error
+    if arguments.get('use_sim_time') == 'true':
+        raise ValueError('robot profiles require common.use_sim_time to be false')
+    return [f'{key}:={value}' for key, value in arguments.items()]
+
+
+def _robot_drivers(mid360_config, robot_config):
+    overrides = {}
+    if mid360_config is not None:
+        try:
+            config = Path(mid360_config).expanduser().resolve()
+            if not config.is_file():
+                raise ValueError(f'MID360 configuration is not a file: {config}')
+        except (OSError, RuntimeError) as error:
+            raise ValueError(f'unable to resolve MID360 configuration: {error}') from error
+        overrides['config_path'] = str(config)
+    if robot_config is not None:
+        arguments = _robot_arguments(robot_config, 'mid360', overrides)
+    elif mid360_config is not None:
+        arguments = [f'config_path:={overrides["config_path"]}']
+    else:
+        raise ValueError('robot profiles require a robot YAML or --mid360-config on the Map Studio server')
     if can_state() != 'up':
         raise ValueError('CAN interface can0 must be up before starting a robot profile')
     return [
         _launch('tracer_base', 'tracer_mini_base.launch.py'),
-        _launch('slam_bringup', 'mid360.launch.py', f'config_path:={config}'),
+        _launch('slam_bringup', 'mid360.launch.py', *arguments),
     ]
 
 
@@ -82,7 +104,7 @@ def _slam_robot_profile():
     return f'robot_file:={profile}'
 
 
-def profile_commands(profile, maps_dir, mid360_config=None):
+def profile_commands(profile, maps_dir, mid360_config=None, *, robot_config=None):
     """The ROS launch argv lists for one profile and its managed processes."""
     if profile.target not in TARGETS:
         raise ValueError(f'target must be one of {TARGETS}, got {profile.target!r}')
@@ -92,15 +114,23 @@ def profile_commands(profile, maps_dir, mid360_config=None):
             raise ValueError(f'odom must be one of {tuple(BACKENDS)}, got {profile.odom!r}')
         if not robot and profile.odom is not None:
             raise ValueError('odom must be empty for the sim: the sim base provides odometry')
-        resume = _resume_args(profile, maps_dir)
+        resume = _resume_options(profile, maps_dir)
+        resume_args = [
+            f'pose_graph:={resume["pose_graph"]}',
+            f'start_pose:={json.dumps(resume["start_pose"])}',
+        ] if resume else []
         saver = _launch('map_studio', 'map_saver.launch.py',
                         f'use_sim_time:={str(not robot).lower()}')
         if not robot:
-            return [_launch('slam_bringup', 'mapping.launch.py', 'use_sim_time:=true', *resume), saver]
-        return _robot_drivers(mid360_config) + [
-            _launch('slam_bringup', 'slam.launch.py', f'backend:={BACKENDS[profile.odom]}', *resume),
-            saver,
-        ]
+            return [_launch('slam_bringup', 'mapping.launch.py', 'use_sim_time:=true', *resume_args), saver]
+        drivers = _robot_drivers(mid360_config, robot_config)
+        backend = BACKENDS[profile.odom]
+        if robot_config is None:
+            slam_args = [f'backend:={backend}', *resume_args]
+        else:
+            overrides = {'backend': backend, 'pose_graph': None, 'start_pose': None, **resume}
+            slam_args = _robot_arguments(robot_config, 'slam', overrides)
+        return [*drivers, _launch('slam_bringup', 'slam.launch.py', *slam_args), saver]
     if profile.mode == 'localize':
         if profile.map_name is None:
             raise ValueError('localize needs a map')
@@ -113,10 +143,20 @@ def profile_commands(profile, maps_dir, mid360_config=None):
                       f'map:={yaml_path}', 'odometry:=external')
         if not robot:
             return [nav + ['use_sim_time:=true']]
-        return _robot_drivers(mid360_config) + [
-            _launch('slam_bringup', 'odometry.launch.py'),
-            _launch('slam_bringup', 'scan.launch.py'),
-            nav + [_slam_robot_profile()],
+        drivers = _robot_drivers(mid360_config, robot_config)
+        if robot_config is None:
+            odometry_args, scan_args = [], []
+            nav.append(_slam_robot_profile())
+        else:
+            odometry_args = _robot_arguments(robot_config, 'odometry')
+            scan_args = _robot_arguments(robot_config, 'scan')
+            nav_args = _robot_arguments(robot_config, 'nav2', {'mode': 'mapped', 'map': str(yaml_path)})
+            nav = _launch('navigation_bringup', 'navigation.launch.py', *nav_args)
+        return [
+            *drivers,
+            _launch('slam_bringup', 'odometry.launch.py', *odometry_args),
+            _launch('slam_bringup', 'scan.launch.py', *scan_args),
+            nav,
         ]
     raise ValueError(f'mode must be one of {MODES}, got {profile.mode!r}')
 

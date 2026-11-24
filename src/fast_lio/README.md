@@ -4,7 +4,7 @@
 用 MID360 原始点云和 IMU，基座位姿、速度、协方差和 TF 由 `odometry_adapter` 处理。
 Ubuntu 22.04 / ROS 2 Humble 开发环境已通过构建、CTest、合成建图和位姿图续建。
 目标机用独立 MID360 的实时点云与 IMU 复测，录包可用于同一输入的离线对比。
-[当前构建与接口](../../docs/FAST_LIO_CLEANUP.md) · [实机验收](../../docs/VALIDATION.md#实机保存与导航)
+[当前构建与接口](../../docs/cleanup.md#fast-lio2) · [实机验收](../../docs/VALIDATION.md#实机保存与导航)
 
 ## 来源说明
 
@@ -179,8 +179,8 @@ Files: Can be downloaded from [google drive](https://drive.google.com/drive/fold
 
 Run:
 ```bash
-ros2 launch fast_lio mapping.launch.py config_path:=<path_to_your_config_file>
-ros2 bag play <your_bag_dir>
+ros2 launch fast_lio mapping.launch.py config_file:=avia.yaml
+ros2 bag play /path/to/converted_avia_bag
 
 ```
 

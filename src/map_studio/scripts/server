@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
-# Use the caller's Python environment or an explicit ROS-compatible interpreter.
 set -euo pipefail
-exec "${MAP_STUDIO_PYTHON:-python3}" -m map_studio.server "$@"
+project_python="${TK27_SLAM_ROOT:-$PWD}/.venv/map-studio/bin/python"
+if [[ ! -x "$project_python" ]]; then
+    project_python=python3
+fi
+exec "${MAP_STUDIO_PYTHON:-$project_python}" -m map_studio.server "$@"

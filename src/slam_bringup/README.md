@@ -11,35 +11,35 @@
 - `rviz.launch.py`：在独立终端查看栅格图、LaserScan 和 TF。
 
 FAST-LIO2 和 KISS-ICP 各有独立算法包；坐标适配在 odometry_adapter 包。
-Ubuntu 22.04 / Humble 开发环境已通过 `slam_bringup` 构建，两套后端已用合成输入验证出图、保存和位姿图续建。
-目标机先用独立 MID360 的实时数据跑通 SLAM，在 RViz2 核对地图、scan 和 TF 后再接入 Nav2。
-[实机验收步骤](../../docs/VALIDATION.md#实机保存与导航) · [迁移计划](../../docs/TODO.md)
+[实机验收步骤](../../docs/VALIDATION.md#实机保存与导航) · [迁移计划](../../docs/Migration.md#上车前与实车验收计划)
 
 ## 构建
 
 安装 Humble、slam_toolbox、pointcloud_to_laserscan、两套里程计后端的系统依赖和独立 Livox 驱动。
 从 `tk27_slam` 根目录构建并加载 `install/setup.bash`。`slam_bringup` 自带配置和 RViz2 预设，
 通过 ROS 包的 share 目录加载。`mapping.launch.py` 可直接消费外部 scan 和基座 TF。
-[系统依赖](../../docs/VALIDATION.md#ubuntu-2204-系统依赖) · [标准构建](../../README.md#构建)
+[系统依赖](../../docs/setup.md#ubuntu-2204-系统依赖) · [标准构建](../../docs/setup.md#构建工作区)
 来源和变更记录见 [FAST_LIO_MIGRATION.md](../../docs/FAST_LIO_MIGRATION.md)、
-[FAST_LIO_CLEANUP.md](../../docs/FAST_LIO_CLEANUP.md)、
+[cleanup.md](../../docs/cleanup.md)、
 [KISS_ICP_MIGRATION.md](../../docs/KISS_ICP_MIGRATION.md)。
 
 ## 共用启动配置
 
-单车实机用一份 `robot.yaml` 启动雷达、SLAM、RViz2 和在线 Nav2。用 `slam.backend` 选择后端，
-在 `slam.mount_file` 中引用实车安装标定。下列独立入口可用于单模块调试。
-[使用整车配置](../../README.md#用整车配置启动)
+单车实机从项目的 `config/robot.yaml` 读取雷达、SLAM、RViz2 和 Nav2 参数。先加载 `install/setup.bash`，
+再按功能启动 `ros2 launch navigation_bringup profile.launch.py component:=slam` 等组件。
+用 `slam.backend` 选择后端，在 `slam.mount_file` 中引用 `config/local/` 内的实车标定。
+有图定位和无图导航使用 `component:=odometry` 与 `component:=scan` 提供输入。下列独立入口可用于单模块调试。
+[准备整车配置](../../docs/setup.md#整车配置) · [启动命令](../../README.md#by-hand)
 
 ## MID360
 
 在独立终端复用 Livox underlay 的驱动可执行文件。
 
 ```bash
-ros2 launch slam_bringup mid360.launch.py config_path:=/absolute/path/MID360_config.json
+ros2 launch slam_bringup mid360.launch.py config_path:="$TK27_SLAM_ROOT/config/local/MID360_config.json"
 ```
 
-入口检查 JSON 文件，使用 `livox360` 和 10 Hz 发布 `/livox/lidar` 与 `/livox/imu`。
+入口检查 JSON 文件，使用 `livox360` frame 按 10 Hz 发布 `/livox/lidar`，同时发布 `/livox/imu`。
 它只启动驱动节点，基座适配器负责安装 TF，scan 层负责发布 `/scan`。
 旧 `driver.launch.py` 已包含雷达、scan 与安装 TF，实机建图用独立的 MID360 入口替换这部分。
 
@@ -158,7 +158,7 @@ ros2 launch slam_bringup rviz.launch.py namespace:=robot1 use_sim_time:=true
 有 namespace 时，在地图话题和序列化服务前加对应前缀。
 
 ```bash
-map_base="${MAP_STUDIO_MAPS_DIR:-$HOME/.local/share/tk27_slam/maps}/tinker_loop"
+map_base="${MAP_STUDIO_MAPS_DIR:-$TK27_SLAM_ROOT/data/maps}/tinker_loop"
 mkdir -p "$(dirname "$map_base")"
 ros2 run nav2_map_server map_saver_cli -t /map -f "$map_base" --fmt pgm --mode trinary
 ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph \
@@ -170,7 +170,7 @@ ls -l "$map_base".yaml "$map_base".pgm "$map_base".posegraph "$map_base".data
 以下用前面保存的 `tinker_loop.yaml`，也可替换为合成样本的 `room.yaml` 或回放时另存的栅格 YAML。
 
 ```bash
-map_base="${MAP_STUDIO_MAPS_DIR:-$HOME/.local/share/tk27_slam/maps}/tinker_loop"
+map_base="${MAP_STUDIO_MAPS_DIR:-$TK27_SLAM_ROOT/data/maps}/tinker_loop"
 ros2 run nav2_map_server map_server --ros-args -p yaml_filename:="${map_base}.yaml"
 ```
 
@@ -187,11 +187,13 @@ ros2 launch slam_bringup rviz.launch.py
 `mapping.launch.py` 和组合 `slam.launch.py` 都接受 `pose_graph` 和 `start_pose`。
 `pose_graph` 接受保存时的文件前缀或 `.posegraph` 路径，同目录需有同名前缀的 `.data`。
 `start_pose` 是机器人基座在旧 map 中的近似 `[x, y, yaw]`，单位为米和弧度。
-使用整车配置时，填写 `slam.pose_graph` 和 `slam.start_pose`，以 `component:=slam` 启动。
+使用整车配置时，可将 `config/robot.yaml` 复制为 `config/resume.yaml`，在副本中填写
+`slam.pose_graph`（例如 `../data/maps/site`）和 `slam.start_pose`，以 `config_file:=config/resume.yaml component:=slam` 启动。
+直接调试底层入口时可传入同一地图的绝对路径。
 
 ```bash
 ros2 launch slam_bringup slam.launch.py \
-  pose_graph:=/absolute/path/maps/site \
+  pose_graph:="$TK27_SLAM_ROOT/data/maps/site" \
   'start_pose:=[1.2, -0.4, 1.57]'
 ```
 

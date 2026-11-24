@@ -1,7 +1,7 @@
 # 验证
 
 这里记录开发环境的构建、回放结果和 Ubuntu 22.04 主控的验收步骤。实车结果在主控验收后补录。
-[迁移计划](TODO.md)
+[迁移计划](Migration.md#上车前与实车验收计划)
 
 2026-10-13 的导航运行检查在 tksrv 完成，使用 ROS_DOMAIN_ID=187–197 中的隔离域、
 ROS_LOCALHOST_ONLY=1、namespace=clean_test（失败测试用 failure_test），
@@ -10,7 +10,7 @@ ROS_LOCALHOST_ONLY=1、namespace=clean_test（失败测试用 failure_test），
 
 ## 重现
 
-在装有完整 Nav2 的 Humble 主机复现。从 `tk27_slam` 根目录构建并运行。 [构建步骤](../README.md#构建)
+在装有完整 Nav2 的 Humble 主机复现。从 `tk27_slam` 根目录构建并运行。 [构建步骤](setup.md#构建工作区)
 
 ```bash
 source install/setup.bash
@@ -70,23 +70,7 @@ python3 tools/check_failures.py
 
 ## SLAM 迁移验收
 
-### Ubuntu 22.04 系统依赖
-
-在已配置 ROS 2 Humble 软件源的 Ubuntu 22.04 上，安装构建工具、算法依赖和目标机的运行包。
-主控与开发环境使用同一套工作区布局。先加载 Humble 和独立的 Livox 安装，再从 `tk27_slam` 根目录构建。
-[标准构建](../README.md#构建) · [准备 Livox SDK2 和驱动](FAST_LIO_CLEANUP.md#独立-livox-工作区)
-
-```bash
-sudo apt-get install build-essential cmake git python3-colcon-common-extensions python3-pytest \
-  libapr1-dev libeigen3-dev libtbb-dev robin-map-dev \
-  ros-humble-pcl-ros ros-humble-pcl-conversions ros-humble-sophus \
-  ros-humble-slam-toolbox ros-humble-pointcloud-to-laserscan ros-humble-rviz2 \
-  ros-humble-navigation2 ros-humble-robot-localization
-```
-
-内存有限的主机可用 `MAKEFLAGS=-j2 colcon build --base-paths src --executor sequential`。
-需要 Map Studio 时，先准备前端包和 Python 依赖。主控需要已有的底盘和相机驱动。
-[Map Studio 安装](../src/map_studio/README.md#安装与运行)
+系统依赖、Livox 驱动构建和 Map Studio 安装见 [环境准备](setup.md)。
 
 ### 依赖安装后复验
 
@@ -105,7 +89,7 @@ sudo apt-get install build-essential cmake git python3-colcon-common-extensions 
 独立 Livox 工作区使用锁定的 SDK2 和旧工程对应提交的 Humble 驱动，核对
 `livox_ros_driver2_node`、`CustomMsg` 接口和 SDK2 动态库加载路径。
 加载这一层后，`fastlio_mapping` 构建安装到 `tk27_slam/install/fast_lio`，`fast_lio_runtime_test` 通过。
-[独立 Livox 工作区](FAST_LIO_CLEANUP.md#独立-livox-工作区)
+[独立 Livox 工作区](setup.md#独立-livox-工作区)
 
 初次运行 `slam.launch.py backend:=fast_lio` 时发送 15 帧带逐点时间戳的合成点云和 211 条 IMU 消息，
 收到 12 帧基座里程计、11 帧有匹配 TF 的 scan 和 2 张有效栅格，五个子进程正常退出。
@@ -159,61 +143,56 @@ Map Server 成功重载为 249×106 的栅格。Map Studio 的存储层识别出
 正常退出与主动关闭已用回归测试覆盖。实际入口也用退出码 0 和 7 的替身进程复验。
 七个包使用同一次工作区构建通过，279 项 Python/ROS 测试、4 项 CTest 和 66 项前端测试通过。
 
-下一步在目标机用实时 MID360 数据复验地图和 TF，打开 RViz2 检查画面，并接入 Nav2。
-主控须安装完整 Nav2。开发机目前已验证配置接线和输入检查，在线导航启动时缺 `nav2_controller`。
-Map Studio HTTP 和浏览器流程仍需 FastAPI、Uvicorn、httpx 等依赖。
+该轮在开发机验证了 Nav2 配置接线和输入检查，在线导航启动时缺 `nav2_controller`。
+Map Studio HTTP 和浏览器流程需要 FastAPI、Uvicorn、httpx 等依赖。
+[主控验收顺序](Migration.md#上车前与实车验收计划)
+
+### 项目内配置与短命令复验
+
+2026-11-25 在 Ubuntu 22.04 / Humble 开发环境使用临时构建目录，七个包均构建通过。从工作区外加载安装环境，确认整车配置和 Map Studio 的默认地图目录解析到项目内。用替身进程执行 MID360 和 RViz2 的短命令，确认 JSON 路径、RViz2 预设及时钟参数传递正确，关闭时正常退出。
+
+317 项 Python/ROS 测试和 4 项 CTest 通过，覆盖三种 Nav2 模式的参数、独立里程计和 scan 复用标定，以及 Map Studio 的默认目录与任务配置。Map Studio 的 HTTP 测试需安装 Web 依赖后运行。车上实测见验收计划。[环境准备](setup.md) · [主控验收顺序](Migration.md#上车前与实车验收计划)
 
 ### 构建与录包
 
-在目标机按标准构建步骤生成本机安装目录，记录系统依赖与源码版本。从 `tk27_slam` 根目录核对包路径。 [构建步骤](../README.md#构建)
-
-```bash
-source install/setup.bash
-ros2 pkg prefix livox_ros_driver2
-ros2 pkg prefix fast_lio
-ros2 pkg prefix kiss_icp
-ros2 pkg prefix slam_bringup
-ros2 pkg prefix navigation_bringup
-ros2 pkg prefix nav2_controller
-```
-
-Livox prefix 指向主控的驱动安装，算法和 bringup 指向本机的 `tk27_slam/install`，Nav2 指向主控的 Humble 安装。
-编译时雷达可离线。实时建图按 [实机步骤](#实机保存与导航) 直接使用传感器数据。
+在目标机生成并核对本机安装目录，记录系统依赖与源码版本。实时建图按实机步骤直接使用传感器数据。
+[目标机构建](setup.md#构建工作区) · [包来源核对](setup.md#加载运行环境) · [实机步骤](#实机保存与导航)
 
 需要在开发机复测或对比后端时，可在联调期间录制原始话题。沿用已经启动的独立 MID360，
 先静止供 IMU 初始化，再直行、原地转向并回到起点。检查雷达 frame 为
 `livox360`，点云含 `intensity`、`tag`、`line`、`timestamp`，并核对点时间是绝对纳秒，
-点云及 IMU 使用同一时间基准。用 `ros2 bag info /absolute/path/mid360_loop` 复核两个原始话题。
+点云及 IMU 使用同一时间基准。录制结束后用 `ros2 bag info data/bags/mid360_loop` 复核两个原始话题。
 保留 bag 路径、录制日期、输入字段和时钟信息。
 
 ```bash
 ros2 topic echo /livox/lidar --once --field header
 ros2 topic echo /livox/lidar --once --field fields
 ros2 topic echo /livox/imu --once
-ros2 bag record -o /absolute/path/mid360_loop /livox/lidar /livox/imu
+mkdir -p data/bags
+ros2 bag record -o data/bags/mid360_loop /livox/lidar /livox/imu
 ```
 
 ### 两套后端回放
 
 在每个回放终端设置同一个空闲 ROS 域，例如 `ROS_DOMAIN_ID=203` 和 `ROS_LOCALHOST_ONLY=1`。
 下面从 `tk27_slam` 根目录执行。先启动观察器、再启动 SLAM，最后启动播放器。
-把整车配置复制为 `~/.config/tk27_slam/replay.yaml`，设置 `common.use_sim_time: true` 和
-`slam.backend: fast_lio`。回放由 bag 提供原始点云和 IMU。 [整车配置](../README.md#用整车配置启动)
+把 `config/robot.yaml` 复制为 `config/replay.yaml`，设置 `common.use_sim_time: true` 和
+`slam.backend: fast_lio`。回放由 bag 提供原始点云和 IMU。 [整车配置](setup.md#整车配置)
 
 ```bash
 # 终端 A
 python3 tools/check_slam.py --output log/slam/fast_lio.json --ros-args -p use_sim_time:=true
 # 终端 B
-ros2 launch navigation_bringup profile.launch.py config_file:="$HOME/.config/tk27_slam/replay.yaml" component:=slam
+ros2 launch navigation_bringup profile.launch.py config_file:=config/replay.yaml component:=slam
 # 终端 C
-ros2 bag play /absolute/path/mid360_loop --rate 1 --clock 100 --topics /livox/lidar /livox/imu
+ros2 bag play data/bags/mid360_loop --rate 1 --clock 100 --topics /livox/lidar /livox/imu
 ```
 
 回放结束后让节点处理完已接收的帧，再用 Ctrl-C 停止观察器并查看 JSON。停掉 SLAM 后将同一份
 配置的 `slam.backend` 改为 `kiss_icp`，将报告输出改为 `log/slam/kiss_icp.json` 并完整重跑。
 两轮使用相同原始录包、回放速率、外参、裁剪和建图参数。
 记录各自的算法参数、启动日志、关键区段截图和进程资源占用。
-回放时用同一份 `replay.yaml` 启动 `component:=rviz`，核对 Map、Laser Scan 和 TF。
+回放时用 `config_file:=config/replay.yaml component:=rviz` 启动查看器，核对 Map、Laser Scan 和 TF。
 先让地图稳定，再启动一次 RViz2，确认晚加入也能读到最新栅格。
 报告检查 frame、递增时间戳、同时间戳的 odom/TF 位姿、scan 到基座 TF 的时间匹配，
 并要求收到 `map → odom` 和至少两张内容不同的地图。报告也检查同时发布同一传感器或建图话题的
@@ -249,7 +228,7 @@ TF 连通。关闭并重新打开 RViz2，检查建图仍在运行。保存栅�
 ```bash
 # 终端 A，从 tk27_slam 根目录执行；fixture 指向自行准备的样本目录
 export ROS_DOMAIN_ID=207 ROS_LOCALHOST_ONLY=1
-fixture=/path/to/room_sample
+fixture=data/bags/room_sample
 ros2 bag play "$fixture/room_bag" --clock 100 \
   --qos-profile-overrides-path "$fixture/playback_qos.yaml"
 
@@ -280,17 +259,16 @@ ls -l "$save_dir/room_saved.yaml" "$save_dir/room_saved.pgm"
 
 ### 实机、保存与导航
 
-1. 按 [目标机构建命令](#构建与录包) 重建并核对包路径。根 namespace 下独立启动底盘和 MID360。
+1. 按 [目标机构建命令](setup.md#构建工作区) 重建并核对包路径。根 namespace 下独立启动底盘和 MID360。
    旧综合 `driver.launch.py` 同时发布 scan 和安装 TF，这条 SLAM 链路使用独立驱动入口。
-   把 `mid360.config_path` 指向该车的 MID360 JSON，并设置 `common.use_sim_time: false`。各终端加载
-   主控的 `install/setup.bash`，使用同一 ROS 域和同一份配置文件。 [配置准备](../README.md#用整车配置启动)
+   将该车的 MID360 JSON 放到 `config/local/MID360_config.json`，确认 `config/robot.yaml` 的
+   `common.use_sim_time: false`。各终端加载主控的 `install/setup.bash` 并使用同一 ROS 域。[配置准备](setup.md#整车配置)
 
    ```bash
-   # 在每个终端设置同一路径，再分别执行对应模块
-   robot_config="$HOME/.config/tk27_slam/robot.yaml"
-   ros2 launch navigation_bringup profile.launch.py config_file:="$robot_config" component:=mid360
-   ros2 launch navigation_bringup profile.launch.py config_file:="$robot_config" component:=slam
-   ros2 launch navigation_bringup profile.launch.py config_file:="$robot_config" component:=rviz
+   # 分别在独立终端运行
+   ros2 launch navigation_bringup profile.launch.py component:=mid360
+   ros2 launch navigation_bringup profile.launch.py component:=slam
+   ros2 launch navigation_bringup profile.launch.py component:=rviz
    ```
 
    用实时传感器数据复测安装外参，调整 `robot_mount.yaml` 中的车体盒子覆盖导航姿态下的车体，确认近处障碍仍可见。
@@ -298,11 +276,10 @@ ls -l "$save_dir/room_saved.yaml" "$save_dir/room_saved.pgm"
    用 `ros2 topic info` 的 `--verbose` 输出和 TF 树核对 `/scan`、`/tf` 与 `/tf_static` 的发布者，
    `odom → base_link` 和安装 TF 来自基座适配器，`map → odom` 来自 `slam_toolbox`。
    实机记录使用 `python3 tools/check_slam.py --output log/slam/robot.json`。
-2. 在线建图稳定后，保留组合 SLAM，在另一个终端接入在线导航。
+2. 在线建图稳定后，保留组合 SLAM，确认整车配置中的 `nav2.mode` 为 `slam`，在另一个终端接入在线导航。
 
    ```bash
-   robot_config="$HOME/.config/tk27_slam/robot.yaml"
-   ros2 launch navigation_bringup profile.launch.py config_file:="$robot_config" component:=nav2
+   ros2 launch navigation_bringup profile.launch.py component:=nav2
    ```
 
    验证 Nav2 收到 `/odometry`、`/scan`、`/map` 和完整 TF 后通过就绪检查，DWB 生命周期节点
@@ -314,20 +291,41 @@ ls -l "$save_dir/room_saved.yaml" "$save_dir/room_saved.pgm"
    [Nav2 保存命令](https://github.com/ros-navigation/navigation2/blob/humble/nav2_map_server/src/map_saver/main_cli.cpp) ·
    [SLAM Toolbox 位姿图服务](https://github.com/SteveMacenski/slam_toolbox/blob/humble/srv/SerializePoseGraph.srv)
 
-   验证保存图定位时，停止在线导航和组合 SLAM，保留实时驱动，分别启动 `odometry.launch.py` 和 `scan.launch.py`
-   提供输入。使用和本轮建图一致的 `backend`、安装及扫描配置。在启动终端设置好 `map_base`。
-   下列命令使用默认的 Tinker 机器人配置，有自定义 `nav2.robot_file` 时将 `robot_profile` 设为该文件的实际路径。
+   验证保存图定位时，停止在线导航、组合 SLAM 和独立 Map Server，保留实时驱动。将 `config/robot.yaml` 的
+   `nav2.mode` 设为 `mapped`，`nav2.map` 设为刚保存的栅格图，例如 `../data/maps/tinker_loop.yaml`。
+   下面三条命令分别运行在不同终端，前两个组件从同一份配置继承后端、安装及扫描参数。
 
    ```bash
-   robot_profile="$(ros2 pkg prefix --share navigation_config)/config/robots/tinker_slam.yaml"
-   ros2 launch navigation_bringup navigation.launch.py mode:=mapped \
-     map:="${map_base}.yaml" odometry:=external robot_file:="$robot_profile" use_sim_time:=false
+   ros2 launch navigation_bringup profile.launch.py component:=odometry
+   ros2 launch navigation_bringup profile.launch.py component:=scan
+   ros2 launch navigation_bringup profile.launch.py component:=nav2
    ```
 
    确认 `map_server` 发布保存的地图。在 RViz2 工具栏添加 **2D Pose Estimate**，向 `/initialpose` 设置
-   AMCL 初始位姿，再核对 scan 和地图对齐。导航入口会等待定位 TF，必要时用 `input_timeout:=120` 给现场操作留时间。
+   AMCL 初始位姿，再核对 scan 和地图对齐。导航入口会等待定位 TF，必要时设置 `nav2.input_timeout: 120`。
 4. 停止 mapped 进程、独立里程计和 scan 入口。用实时数据从已知起始位姿恢复位姿图，
    检查对齐、扩图和另存。 [位姿图续建](#位姿图续建)
+
+### 无图导航与参数检查
+
+在单车根命名空间中，结束在线或有图导航及组合 SLAM，保留独立驱动。将 `config/robot.yaml` 的
+`nav2.mode` 设为 `mapless`，删去有图模式的 `nav2.map`。保留已经独立运行的里程计和 scan，或分别在新终端补启动。
+自定义话题时用 `nav2.robot_file` 引用对应的机器人配置。使用 RViz2 查看无图导航时将固定坐标系设为 `odom`。
+
+```bash
+ros2 launch navigation_bringup profile.launch.py component:=odometry
+ros2 launch navigation_bringup profile.launch.py component:=scan
+ros2 launch navigation_bringup profile.launch.py component:=nav2
+```
+
+查看 launch 参数和 Nav2 合成结果时可直接运行下面的命令。
+
+```bash
+ros2 launch navigation_bringup profile.launch.py --show-args
+ros2 launch navigation_bringup navigation.launch.py --show-args
+ros2 launch slam_bringup slam.launch.py --show-args
+ros2 run navigation_bringup render_config --mode mapless --controller mppi
+```
 
 ### 本机验证记录
 
@@ -351,8 +349,9 @@ done
 
 1. 在原地图覆盖的区域内确定重启后的基座位姿，保存同一轮生成的 `.posegraph` 和 `.data`，
    停止上一轮建图。续建使用与原图一致的扫描坐标系及几何配置。
-2. 提供同一几何配置的 MID360 输入，可使用真机传感器或者已知起点的录包。在启动 YAML 中填写
-   `slam.pose_graph` 和 `slam.start_pose`，用 `component:=slam` 续建。
+2. 提供同一几何配置的 MID360 输入，可使用真机传感器或者已知起点的录包。可把 `config/robot.yaml` 复制为
+   `config/resume.yaml`，填写 `slam.pose_graph`（如 `../data/maps/tinker_loop`）和 `slam.start_pose`，
+   从项目根目录用 `config_file:=config/resume.yaml component:=slam` 续建。
    回放时设 `common.use_sim_time: true` 并播放 `/clock`。核对日志出现 `Restored occupancy grid received`，
    并在 RViz2 中确认出现原地图。
 3. 等首帧匹配后检查 `map → base_link` 和机器人在旧图里的朝向与位置。确认对齐后进入新区域，

@@ -8,39 +8,27 @@ Ubuntu 22.04 / Humble 开发环境已构建并安装包含续建和起始位姿�
 
 ## 安装与运行
 
-要在本机使用浏览器界面，先用 Node 构建网页，再从 `tk27_slam` 根目录执行标准构建。
-colcon 会把生成的 `web/dist` 装到 `map_studio` 的 share 目录。 [标准构建](../../README.md#构建)
+按环境准备文档构建网页、安装 Python Web 依赖并加载工作区。实机模式还需加载底盘驱动环境，使 `tracer_base` 可查。在项目根目录的 `config/local/MID360_config.json` 放置车载 JSON，默认从 `config/robot.yaml` 引用。[Map Studio 环境准备](../../docs/setup.md#map-studio)
 
 ```bash
-(
-  cd src/map_studio/web
-  npm ci
-  npm run build
-)
+ros2 run map_studio server
 ```
 
-Python 环境使用与 Humble 的 `rclpy` 匹配的系统 Python，创建虚拟环境需安装 `python3-venv`。
-使用实机 profile 时，先加载底盘驱动环境，使 `tracer_base` 可查，再加载本机的导航安装环境。
-将 `--mid360-config` 指向该车的 JSON。
+通过 `http://localhost:9080` 打开界面。在开发机上用 SSH 转发主控的监听端口。
 
 ```bash
-venv="$HOME/.venvs/nav-clean-map-studio"
-python3 -m venv --system-site-packages "$venv"
-"$venv/bin/python" -m pip install -r src/map_studio/requirements.txt
-export MAP_STUDIO_PYTHON="$venv/bin/python"
-
-source install/setup.bash
-mkdir -p "${MAP_STUDIO_MAPS_DIR:-$HOME/.local/share/tk27_slam/maps}"
-ros2 run map_studio server --mid360-config /path/to/MID360_config.json
+ssh -N -L 9080:localhost:9080 robot-user@robot-host
 ```
 
-通过 `http://localhost:9080` 打开界面。已有地图目录可直接传给 `--maps-dir`。也可设置 `MAP_STUDIO_MAPS_DIR`，让服务和决策代码中的 `load_poses` 使用同一个目录。两者默认使用 `~/.local/share/tk27_slam/maps`。仅浏览、编辑地图和位姿时可加 `--no-ros`。通过 `--port` 或 `--web-dir` 可调整端口或静态资源目录。
+服务与上层代码的 `load_poses` 默认使用项目的 `data/maps/`。可用 `MAP_STUDIO_MAPS_DIR` 设置共同目录，或传入 `--maps-dir` 为本次服务选择已有目录。仅浏览、编辑地图和位姿时可加 `--no-ros`。
+
+服务在启动实车任务时读取 `config/robot.yaml`。高级用法可用 `--robot-config` 选择另一份整车配置，用 `--mid360-config` 覆盖其中的雷达 JSON。服务优先使用项目的 `.venv/map-studio`，`MAP_STUDIO_PYTHON` 可指定其他兼容的解释器。通过 `--port` 或 `--web-dir` 可调整端口或静态资源目录。
 
 ## 启停、保存与定位
 
-- **实机建图**在 Build 页选择 FAST-LIO2 或 KISS-ICP。启动 profile 会检查 `can0` 和 MID360 配置路径，然后管理 Tracer 底盘、独立 MID360、使用实时数据的组合 SLAM 和地图保存服务。切换到此入口前结束手动启动的同名进程，保持 `/scan`、`/map` 与各段 TF 的发布者唯一。停建图会结束该 profile 的进程。
-- **保存地图**用新名称保存栅格 `.yaml`/`.pgm` 和位姿图 `.posegraph`/`.data`，保存在 `--maps-dir`。栅格和位姿图的结果分别反馈。
-- **有图定位**在 Poses 页为选定地图执行 Localize。实机使用 FAST-LIO2 基座里程计及 scan，再由 `tk27_slam` 的 Nav2 入口加载地图。启动后可设置 AMCL 初始位姿。
+- **实机建图。** 在 Build 页选择 FAST-LIO2 或 KISS-ICP，继承整车配置中的安装和扫描参数。启动时检查 `can0` 和 MID360 配置路径，随后管理 Tracer 底盘、独立 MID360、组合 SLAM 和地图保存服务。切换到此入口前结束手动启动的同名进程，保持 `/scan`、`/map` 与各段 TF 的发布者唯一。停建图会结束这些进程。
+- **保存地图。** 用新名称保存栅格 `.yaml`/`.pgm` 和位姿图 `.posegraph`/`.data`，默认保存在 `data/maps/`。界面分别反馈栅格和位姿图的结果。
+- **有图定位。** 在 Poses 页为选定地图执行 Localize。实机使用整车配置里的后端和扫描参数，启动外部基座里程计，再由 Nav2 加载界面选中的栅格图。启动后可设置 AMCL 初始位姿。
 - **仿真**先启动 tinker-sim，再用 `ros2 launch map_studio sim_base.launch.py project_root:=/path/to/tinker-sim` 指定实际源码路径。也可设置环境变量 `TINKER_SIM_ROOT`。sim profile 使用仿真基座的 `/scan` 和 `odometry/filtered`，统一使用仿真时间。
 
 栅格图保存使用 Nav2 的 `map_saver` 节点及生命周期管理器，位姿图保存使用 SLAM Toolbox 的序列化服务。[Nav2 Humble 保存服务启动参考](https://github.com/ros-navigation/navigation2/blob/humble/nav2_map_server/launch/map_saver_server.launch.py)
@@ -61,11 +49,11 @@ ros2 run map_studio server --mid360-config /path/to/MID360_config.json
 
 `map_name` 对应地图目录里的 `site.posegraph` 和 `site.data`。位姿是旧图坐标中的米和弧度。仿真可传 `"target": "sim"` 并省略 `odom`。恢复时继续使用 [SLAM 的地图加载与 scan 放行流程](../slam_bringup/README.md#从位姿图继续建图)。
 
-Build map 页会列出有完整位姿图文件对的地图。选图后，在地图上点击机器人所在位置并沿朝向拖动，再点 Continue mapping。修改前端后，在 `web` 中以 Node 20 或更新版本运行测试并重打包，再用 colcon 安装网页。 [迁移计划](../../docs/TODO.md)
+Build map 页会列出有完整位姿图文件对的地图。选图后，在地图上点击机器人所在位置并沿朝向拖动，再点 Continue mapping。修改前端后，在 `web` 中以 Node 20 或更新版本运行测试并重打包，再用 colcon 安装网页。 [迁移计划](../../docs/Migration.md#上车前与实车验收计划)
 
 ## 验收顺序
 
-1. 从已构建的 `tk27_slam` 加载 `install/setup.bash`。在测试地图目录放一份 `.yaml` 和其图像，使用 `ros2 run map_studio server --no-ros --maps-dir /path/to/test_maps`，在浏览器验证地图、编辑另存和命名位姿。
-2. 补齐 FastAPI、Nav2 消息、SLAM Toolbox 等依赖，在测试 ROS 域运行 `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 "$MAP_STUDIO_PYTHON" -m pytest -q src/map_studio/test`。真实 ROS 测试使用本机隔离域。
+1. 从已构建的 `tk27_slam` 加载 `install/setup.bash`。将测试地图的 `.yaml` 和其图像放进 `data/map-studio-test/`，使用 `ros2 run map_studio server --no-ros --maps-dir data/map-studio-test`，在浏览器验证地图、编辑另存和命名位姿。
+2. 补齐 Web 测试、Nav2 消息、SLAM Toolbox 等依赖，在测试 ROS 域运行 `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 .venv/map-studio/bin/python -m pytest -q src/map_studio/test`。真实 ROS 测试使用本机隔离域。
 3. 在仿真联调中验证双页面控制权、建图启停、地图保存、续建起始位姿和控制页面断开后释放控制。验证建图进程失败后界面显示错误且可重新启动。tinker-sim 使用 `/clock`，检查 scan、基座里程计和 TF 的时间一致。
 4. 在实机端复测建图与归档操作。位姿图须实际加载、对齐、扩建并另存。 [实机与续建验收](../../docs/VALIDATION.md#位姿图续建)

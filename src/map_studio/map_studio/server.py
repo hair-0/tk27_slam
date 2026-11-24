@@ -6,6 +6,7 @@ import base64
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import secrets
 import sys
@@ -536,16 +537,22 @@ HOST = '127.0.0.1'
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='map_studio')
-    parser.add_argument('--maps-dir', type=Path, default=default_maps_dir())
-    parser.add_argument('--mid360-config', type=Path, help='MID360 JSON for robot launch profiles')
+    parser.add_argument('--maps-dir', type=Path, help='map directory (defaults to project data/maps)')
+    parser.add_argument('--robot-config', type=Path, help='shared robot YAML for robot launch profiles')
+    parser.add_argument('--mid360-config', type=Path, help='override the MID360 JSON for robot launch profiles')
     parser.add_argument('--web-dir', type=Path, default=None)
     parser.add_argument('--port', type=int, default=9080)
     parser.add_argument('--no-ros', action='store_true',
                         help='maps and poses only: no launching, driving or live map')
     args = parser.parse_args(argv)
-    args.maps_dir = args.maps_dir.expanduser()
-    if not args.maps_dir.is_dir():
-        parser.error(f'maps dir {args.maps_dir} does not exist')
+    try:
+        maps_dir = (args.maps_dir or default_maps_dir()).expanduser()
+        if args.maps_dir is None and not os.environ.get('MAP_STUDIO_MAPS_DIR'):
+            maps_dir.mkdir(parents=True, exist_ok=True)
+    except (ImportError, OSError, RuntimeError) as error:
+        parser.error(f'cannot prepare maps dir: {error}')
+    if not maps_dir.is_dir():
+        parser.error(f'maps dir {maps_dir} does not exist or is not a directory')
     ros = None
     if not args.no_ros:
         try:
@@ -555,9 +562,23 @@ def main(argv=None):
                   file=sys.stderr)
         else:
             ros = RealRosIO()
-    procs = ProcessManager(lambda profile: profile_commands(profile, args.maps_dir, args.mid360_config))
+    def commands_for(profile):
+        robot_config = args.robot_config
+        if profile.target == 'robot' and robot_config is None:
+            try:
+                from navigation_bringup.workspace import default_robot_config
+
+                robot_config = default_robot_config()
+                if args.mid360_config is not None and not robot_config.exists():
+                    robot_config = None
+            except (ImportError, OSError, RuntimeError) as error:
+                if args.mid360_config is None:
+                    raise ValueError(f'unable to find the shared robot YAML: {error}') from error
+        return profile_commands(profile, maps_dir, args.mid360_config, robot_config=robot_config)
+
+    procs = ProcessManager(commands_for)
     atexit.register(procs.shutdown)       # backup if the lifespan shutdown never runs
-    app = create_app(args.maps_dir, args.web_dir or _default_web_dir(), ros=ros, procs=procs)
+    app = create_app(maps_dir, args.web_dir or _default_web_dir(), ros=ros, procs=procs)
     uvicorn.run(app, host=HOST, port=args.port)
 
 

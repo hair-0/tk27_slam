@@ -172,6 +172,37 @@ def test_main_default_port_is_9080(maps_dir, monkeypatch):
     assert calls['port'] == 9080
 
 
+def test_main_creates_project_maps_for_browser_only(tmp_path, monkeypatch):
+    import map_studio.server as server
+
+    workspace = tmp_path / 'project'
+    workspace.mkdir()
+    monkeypatch.setenv('TK27_SLAM_ROOT', str(workspace))
+    monkeypatch.delenv('MAP_STUDIO_MAPS_DIR', raising=False)
+    calls = {}
+    monkeypatch.setattr(server.uvicorn, 'run', lambda app, **kw: calls.update(app=app))
+    server.main(['--no-ros', '--robot-config', str(workspace / 'missing.yaml')])
+    maps_dir = workspace / 'data' / 'maps'
+    assert maps_dir.is_dir()
+    assert TestClient(calls['app']).get('/api/health').json()['maps_dir'] == str(maps_dir)
+
+
+@pytest.mark.parametrize('source', ['arg', 'env'])
+def test_main_rejects_missing_explicit_maps_dir(tmp_path, monkeypatch, source):
+    import map_studio.server as server
+
+    path = tmp_path / 'missing maps'
+    argv = ['--no-ros']
+    if source == 'arg':
+        argv.extend(['--maps-dir', str(path)])
+    else:
+        monkeypatch.setenv('MAP_STUDIO_MAPS_DIR', str(path))
+    with pytest.raises(SystemExit) as error:
+        server.main(argv)
+    assert error.value.code == 2
+    assert not path.exists()
+
+
 def test_main_has_no_host_option(maps_dir):
     import map_studio.server as server
     with pytest.raises(SystemExit):

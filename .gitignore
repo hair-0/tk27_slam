@@ -1,6 +1,11 @@
 build/
 install/
 log/
+/config/local/
+/config/replay.yaml
+/config/resume.yaml
+/data/
+/.venv/
 __pycache__/
 .pytest_cache/
 *.pyc

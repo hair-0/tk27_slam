@@ -107,7 +107,9 @@ def test_missing_installed_but_source_present_raises_with_hint(tmp_path):
         check_source_poses('tiny', inst, src)
 
 
-def test_default_dir_is_independent_of_legacy_workspace(tmp_path, monkeypatch):
+def test_default_dir_uses_sourced_workspace(tmp_path, monkeypatch):
     monkeypatch.delenv('MAP_STUDIO_MAPS_DIR', raising=False)
-    monkeypatch.setattr(Path, 'home', classmethod(lambda cls: tmp_path))
-    assert default_maps_dir() == tmp_path / '.local/share/tk27_slam/maps'
+    workspace = tmp_path / 'robot workspace'
+    monkeypatch.setenv('TK27_SLAM_ROOT', str(workspace))
+    monkeypatch.chdir(tmp_path)
+    assert default_maps_dir() == workspace / 'data' / 'maps'

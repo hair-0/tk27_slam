@@ -24,6 +24,8 @@ rviz:
   # map_frame: map
 
 nav2:
+  # mode: slam  # 加载保存图用 mapped，无图导航用 mapless。
+  # map: maps/site.yaml  # mapped 模式必须提供。
   controller: dwb  # 也可用 mppi。
   # 省略 robot_file 时，使用 navigation_config 安装的 tinker_slam.yaml。
   # robot_file: tinker_slam.yaml

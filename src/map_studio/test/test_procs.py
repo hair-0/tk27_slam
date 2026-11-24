@@ -89,6 +89,80 @@ def test_localize_robot(maps_dir, robot_config, monkeypatch):
     ]
 
 
+@pytest.fixture
+def shared_robot_yaml(robot_config):
+    directory = robot_config.parent
+    for name in ('mount.yaml', 'kiss.yaml', 'scan.yaml', 'slam.yaml', 'nav.yaml', 'robot_frames.yaml'):
+        (directory / name).write_text('{}')
+    config = directory / 'robot.yaml'
+    config.write_text(
+        'mid360:\n'
+        '  config_path: MID360 config.json\n'
+        'slam:\n'
+        '  backend: kiss_icp\n'
+        '  mount_file: mount.yaml\n'
+        '  odometry_params_file: kiss.yaml\n'
+        '  scan_params_file: scan.yaml\n'
+        '  slam_params_file: slam.yaml\n'
+        '  pose_graph: unused_old_graph\n'
+        '  start_pose: [4, 5, 6]\n'
+        'nav2:\n'
+        '  mode: mapped\n'
+        '  map: unused_old_map.yaml\n'
+        '  controller: mppi\n'
+        '  input_timeout: 42\n'
+        '  robot_file: robot_frames.yaml\n'
+        '  overrides: nav.yaml\n'
+    )
+    return config
+
+
+@pytest.mark.parametrize('resume', [False, True])
+def test_mapping_robot_uses_shared_calibration_and_ui_choices(maps_dir, shared_robot_yaml, resume):
+    directory = shared_robot_yaml.parent
+    args = {}
+    if resume:
+        for suffix in ('.posegraph', '.data'):
+            (maps_dir / f'tiny{suffix}').write_bytes(b'fixture')
+        args = {'map_name': 'tiny', 'start_pose': make_pose(1, 2, 0)}
+    commands = profile_commands(Profile('mapping', 'robot', odom='fast', **args),
+                                maps_dir, robot_config=shared_robot_yaml)
+    assert commands[1] == L('slam_bringup', 'mid360.launch.py',
+                            f'config_path:={directory / "MID360 config.json"}')
+    assert commands[2][:4] == L('slam_bringup', 'slam.launch.py')
+    expected = {
+        'backend:=fast_lio', 'use_sim_time:=false',
+        f'mount_file:={directory / "mount.yaml"}',
+        f'scan_params_file:={directory / "scan.yaml"}',
+        f'slam_params_file:={directory / "slam.yaml"}',
+    }
+    if resume:
+        expected.update({f'pose_graph:={maps_dir / "tiny.posegraph"}', 'start_pose:=[1.0, 2.0, 0.0]'})
+    assert set(commands[2][4:]) == expected
+
+
+def test_localize_robot_uses_shared_pipeline_and_ui_map(maps_dir, shared_robot_yaml, monkeypatch):
+    directory = shared_robot_yaml.parent
+    explicit_mid360 = directory / 'alternate config.json'
+    explicit_mid360.write_text('{}')
+    monkeypatch.chdir(directory)
+    commands = profile_commands(Profile('localize', 'robot', map_name='tiny'), maps_dir,
+                                explicit_mid360.name, robot_config=shared_robot_yaml)
+    assert commands[1] == L('slam_bringup', 'mid360.launch.py', f'config_path:={explicit_mid360}')
+    for argv, component, params in zip(commands[2:4], ('odometry', 'scan'), ('kiss.yaml', 'scan.yaml')):
+        assert argv[:4] == L('slam_bringup', f'{component}.launch.py')
+        assert set(argv[4:]) == {
+            'backend:=kiss_icp', 'use_sim_time:=false', f'mount_file:={directory / "mount.yaml"}',
+            f'params_file:={directory / params}',
+        }
+    assert commands[4][:4] == L('navigation_bringup', 'navigation.launch.py')
+    assert set(commands[4][4:]) == {
+        'mode:=mapped', f'map:={maps_dir / "tiny.yaml"}', 'odometry:=external', 'controller:=mppi',
+        'input_timeout:=42', 'use_sim_time:=false', f'robot_file:={directory / "robot_frames.yaml"}',
+        f'overrides:={directory / "nav.yaml"}',
+    }
+
+
 def test_localize_sim(maps_dir):
     yaml = (maps_dir / 'tiny.yaml').resolve()
     cmds = profile_commands(Profile('localize', 'sim', map_name='tiny'), maps_dir)

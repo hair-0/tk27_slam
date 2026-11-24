@@ -1,12 +1,8 @@
 # FAST-LIO 算法包迁移
 
-> 本文记录 2026-10-13 的初次迁移状态。2026-10-14 已继续修改输入预处理、
-> 里程计输出和运行资源管理；当前行为及验证边界见
-> [FAST_LIO_CLEANUP.md](FAST_LIO_CLEANUP.md)。下文的源码一致性、Python 依赖、
-> ROOT_DIR 输出路径和旧输入话题均属于初次迁移记录，不代表当前实现。
-> Ubuntu 22.04 / Humble 开发环境已构建独立 Livox 驱动和 FAST-LIO，用合成点云和 IMU 验证了建图、保存与续建。
-> 在目标机使用独立 MID360 驱动的实时数据复验。原始录包可用于同一输入的后端对比。
-> [当前构建与验证](FAST_LIO_CLEANUP.md#构建和验证记录) · [实机验收步骤](VALIDATION.md#实机保存与导航)
+> 本文记录 2026-10-13 的初次迁移，包括当时的文件校验值、Python 依赖、`ROOT_DIR` 输出路径和旧输入话题。
+> 2026-10-14 的输入预处理、里程计输出和资源管理修正统一收录在清理记录中。
+> [现行接口](cleanup.md#fast-lio2) · [现行构建与验证](cleanup.md#构建和验证记录) · [实机验收步骤](VALIDATION.md#实机保存与导航)
 
 ## 本轮范围
 
@@ -32,7 +28,7 @@ RViz 配置、原 README 和许可证全部保留。只修整 CMakeLists.txt 和
 
 `livox_ros_driver2` 由独立驱动工作区提供。按当前流程先加载驱动，再从新源码编译。构建后
 用 `ros2 pkg prefix fast_lio` 核对包来自本机 `tk27_slam/install/fast_lio`。
-[独立 Livox 工作区](FAST_LIO_CLEANUP.md#独立-livox-工作区) · [标准构建](../README.md#构建)
+[独立 Livox 工作区](setup.md#独立-livox-工作区) · [标准构建](setup.md#构建工作区)
 
 ## 构建声明变化
 
@@ -76,4 +72,4 @@ Windows 上检查包 XML、所有 YAML 与 Python launch 语法、资源路径�
 额外添加的 Log/PCD `.gitignore` 用于保留目录并忽略运行产物。
 
 初次迁移使用的 Windows 环境没有 ROS 2/colcon，当时只完成静态校验。
-后续验证和最新构建入口见 [FAST-LIO 构建和验证记录](FAST_LIO_CLEANUP.md#构建和验证记录)。
+后续构建和验证见清理记录。[FAST-LIO 构建和验证记录](cleanup.md#构建和验证记录)

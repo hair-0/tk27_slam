@@ -1,0 +1,34 @@
+# 路径相对于此文件。把实车 MID360 JSON 放到 config/local/。
+common:
+  use_sim_time: false  # 回放时改为 true，并播放 /clock。
+  namespace: ""  # 单车使用根命名空间。
+
+mid360:
+  config_path: local/MID360_config.json
+
+slam:
+  backend: fast_lio  # 也可用 kiss_icp。
+  # 省略以下文件时，使用 slam_bringup 的随包参数。
+  # mount_file: local/robot_mount.yaml
+  # odometry_params_file: local/fast_lio.yaml
+  # scan_params_file: local/scan.yaml
+  # slam_params_file: local/slam_toolbox.yaml
+  # 续建时同时填写位姿图前缀与 [x, y, yaw]（米、米、弧度）。
+  # pose_graph: ../data/maps/site
+  # start_pose: [0.0, 0.0, 0.0]
+
+rviz:
+  map_topic: map
+  scan_topic: scan
+  # rviz_config: local/mapping.rviz
+  # map_frame: map
+
+nav2:
+  mode: slam  # 在线建图。加载保存图用 mapped，无图导航用 mapless。
+  controller: dwb  # 也可用 mppi。
+  # mapped 模式填写栅格地图 YAML。
+  # map: ../data/maps/site.yaml
+  # 省略 robot_file 时，使用 navigation_config 的 tinker_slam.yaml。
+  # robot_file: local/tinker_slam.yaml
+  # overrides: local/nav2_overrides.yaml
+  # input_timeout: 60
