@@ -1,6 +1,7 @@
 build/
 install/
 log/
+/fast_lio_output/
 /config/local/
 /config/replay.yaml
 /config/resume.yaml

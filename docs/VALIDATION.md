@@ -153,6 +153,25 @@ Map Studio HTTP 和浏览器流程需要 FastAPI、Uvicorn、httpx 等依赖。
 
 317 项 Python/ROS 测试和 4 项 CTest 通过，覆盖三种 Nav2 模式的参数、独立里程计和 scan 复用标定，以及 Map Studio 的默认目录与任务配置。Map Studio 的 HTTP 测试需安装 Web 依赖后运行。车上实测见验收计划。[环境准备](setup.md) · [主控验收顺序](Migration.md#上车前与实车验收计划)
 
+### 现场命令复验
+
+2026-12-01 在开发机验证了 `./tk`。
+
+| 检查 | 结果 |
+| --- | --- |
+| 命令与环境 | 使用替身程序核对 12 个现场命令的参数分发、仓库工作目录和 ROS 域继承。从仓库外也可直接用脚本路径查看帮助。 |
+| 状态观察 | 用同一进程内的 ROS 节点和合成发布者核对五个话题的发布者数量，并通过生命周期服务读取控制器状态。 |
+| 存图归档 | 三项 pytest 通过，覆盖最终 YAML 引用、缺文件拒绝和路径冲突后的回退。同一进程内完成有类型的位姿图序列化服务请求验证。用 Humble Nav2 Map IO 保存并重载归档里的 PGM 和 YAML。 |
+
+不同进程间的 DDS 发现与服务调用，以及真实 MID360 的建图、存图、录包和行驶，在主控联调时验收。[现场命令](../README.md) · [实机步骤](#实机保存与导航)
+
+从项目根目录复验归档逻辑。
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
+  python3 -m pytest -q -p no:cacheprovider tools/test_field_ops.py
+```
+
 ### 构建与录包
 
 在目标机生成并核对本机安装目录，记录系统依赖与源码版本。实时建图按实机步骤直接使用传感器数据。
@@ -162,14 +181,13 @@ Map Studio HTTP 和浏览器流程需要 FastAPI、Uvicorn、httpx 等依赖。
 先静止供 IMU 初始化，再直行、原地转向并回到起点。检查雷达 frame 为
 `livox360`，点云含 `intensity`、`tag`、`line`、`timestamp`，并核对点时间是绝对纳秒，
 点云及 IMU 使用同一时间基准。录制结束后用 `ros2 bag info data/bags/mid360_loop` 复核两个原始话题。
-保留 bag 路径、录制日期、输入字段和时钟信息。
+保留 bag 路径、录制日期、输入字段和时钟信息。直接查询原始话题前加载本机安装环境。
 
 ```bash
 ros2 topic echo /livox/lidar --once --field header
 ros2 topic echo /livox/lidar --once --field fields
 ros2 topic echo /livox/imu --once
-mkdir -p data/bags
-ros2 bag record -o data/bags/mid360_loop /livox/lidar /livox/imu
+./tk record mid360_loop
 ```
 
 ### 两套后端回放
@@ -262,32 +280,36 @@ ls -l "$save_dir/room_saved.yaml" "$save_dir/room_saved.pgm"
 1. 按 [目标机构建命令](setup.md#构建工作区) 重建并核对包路径。根 namespace 下独立启动底盘和 MID360。
    旧综合 `driver.launch.py` 同时发布 scan 和安装 TF，这条 SLAM 链路使用独立驱动入口。
    将该车的 MID360 JSON 放到 `config/local/MID360_config.json`，确认 `config/robot.yaml` 的
-   `common.use_sim_time: false`。各终端加载主控的 `install/setup.bash` 并使用同一 ROS 域。[配置准备](setup.md#整车配置)
+   `common.use_sim_time: false`。各终端使用同一 ROS 域，`./tk` 会加载主控的安装环境。[配置准备](setup.md#整车配置)
 
    ```bash
    # 分别在独立终端运行
-   ros2 launch navigation_bringup profile.launch.py component:=mid360
-   ros2 launch navigation_bringup profile.launch.py component:=slam
-   ros2 launch navigation_bringup profile.launch.py component:=rviz
+   ./tk base
+   ./tk lidar
+   ./tk slam
+   ./tk rviz
    ```
 
    用实时传感器数据复测安装外参，调整 `robot_mount.yaml` 中的车体盒子覆盖导航姿态下的车体，确认近处障碍仍可见。
    用静止、直行、原地转向和低速闭环检查速度、方向和地图更新。
-   用 `ros2 topic info` 的 `--verbose` 输出和 TF 树核对 `/scan`、`/tf` 与 `/tf_static` 的发布者，
+   用 `./tk status` 查看发布者。手动加载安装环境后，可通过 `ros2 topic info` 的 `--verbose` 输出和 TF 树核对 `/scan`、`/tf` 与 `/tf_static` 的发布者，
    `odom → base_link` 和安装 TF 来自基座适配器，`map → odom` 来自 `slam_toolbox`。
    实机记录使用 `python3 tools/check_slam.py --output log/slam/robot.json`。
 2. 在线建图稳定后，保留组合 SLAM，确认整车配置中的 `nav2.mode` 为 `slam`，在另一个终端接入在线导航。
 
    ```bash
-   ros2 launch navigation_bringup profile.launch.py component:=nav2
+   ./tk nav
    ```
 
    验证 Nav2 收到 `/odometry`、`/scan`、`/map` 和完整 TF 后通过就绪检查，DWB 生命周期节点
    激活且 `ComputePathToPose` 能生成路径。再执行低速短距离目标，观察到达和停车。
-3. 按 [RViz2 看图与保存](../src/slam_bringup/README.md#rviz2-看图与保存) 中的命令保存栅格图和位姿图。
-   使用新的 `map_base` 文件前缀。
+3. 在 SLAM Toolbox 所在主机上，用启动建图进程的用户保存栅格图和位姿图。每次保存用一个新名称。
 
-   栅格保存命令须返回成功，位姿图服务须返回 `result=0`，四个文件均应存在。
+   ```bash
+   ./tk save tinker_loop
+   ```
+
+   命令完成后核对 `.yaml`、`.pgm`、`.posegraph`、`.data` 四个文件，再用 RViz2 重载栅格。[RViz2 看图与保存](../src/slam_bringup/README.md#rviz2-看图与保存)
    [Nav2 保存命令](https://github.com/ros-navigation/navigation2/blob/humble/nav2_map_server/src/map_saver/main_cli.cpp) ·
    [SLAM Toolbox 位姿图服务](https://github.com/SteveMacenski/slam_toolbox/blob/humble/srv/SerializePoseGraph.srv)
 
@@ -296,9 +318,9 @@ ls -l "$save_dir/room_saved.yaml" "$save_dir/room_saved.pgm"
    下面三条命令分别运行在不同终端，前两个组件从同一份配置继承后端、安装及扫描参数。
 
    ```bash
-   ros2 launch navigation_bringup profile.launch.py component:=odometry
-   ros2 launch navigation_bringup profile.launch.py component:=scan
-   ros2 launch navigation_bringup profile.launch.py component:=nav2
+   ./tk odom
+   ./tk scan
+   ./tk nav
    ```
 
    确认 `map_server` 发布保存的地图。在 RViz2 工具栏添加 **2D Pose Estimate**，向 `/initialpose` 设置
@@ -313,9 +335,9 @@ ls -l "$save_dir/room_saved.yaml" "$save_dir/room_saved.pgm"
 自定义话题时用 `nav2.robot_file` 引用对应的机器人配置。使用 RViz2 查看无图导航时将固定坐标系设为 `odom`。
 
 ```bash
-ros2 launch navigation_bringup profile.launch.py component:=odometry
-ros2 launch navigation_bringup profile.launch.py component:=scan
-ros2 launch navigation_bringup profile.launch.py component:=nav2
+./tk odom
+./tk scan
+./tk nav
 ```
 
 查看 launch 参数和 Nav2 合成结果时可直接运行下面的命令。

@@ -7,6 +7,7 @@
 ```text
 tk27_slam/
 ├── README.md                         功能与命令
+├── tk                                现场启动、观察、保存与录包入口
 ├── config/
 │   ├── robot.yaml                     随仓库提供的整车启动配置
 │   └── local/                         实车 JSON 与校准文件
@@ -78,7 +79,9 @@ Ubuntu 22.04 / ROS 2 Humble
 
 ## 启动与运行关系
 
-日常实车运行使用 `navigation_bringup/profile.launch.py`。每个启动进程从 `TK27_SLAM_ROOT` 下的 `config/robot.yaml` 读取参数，以 `component` 选择一层。单车入口使用根命名空间。从项目根目录回放时，通过 `config_file:=config/replay.yaml` 选择单独配置，SLAM 与 RViz2 共用 `use_sim_time: true`，由 rosbag 提供点云、IMU 和 `/clock`。YAML 中的相对文件路径以所选配置所在目录为基准。[整车配置](../config/robot.yaml)
+日常实车运行用 `./tk` 选择要启动的进程。脚本从当前代码目录加载本机安装环境，再调用已有的 ROS 入口。每个组件保持前台运行，可以单独关闭和重启。[现场命令](../README.md#by-hand)
+
+底层 `navigation_bringup/profile.launch.py` 从 `TK27_SLAM_ROOT` 下的 `config/robot.yaml` 读取参数，以 `component` 选择一层。单车入口使用根命名空间。从项目根目录回放时，通过 `config_file:=config/replay.yaml` 选择单独配置，SLAM 与 RViz2 共用 `use_sim_time: true`，由 rosbag 提供点云、IMU 和 `/clock`。YAML 中的相对文件路径以所选配置所在目录为基准。[整车配置](../config/robot.yaml)
 
 | 入口 | 负责启动 | 主要配置 |
 | --- | --- | --- |

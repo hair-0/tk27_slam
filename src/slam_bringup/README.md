@@ -25,10 +25,9 @@ FAST-LIO2 和 KISS-ICP 各有独立算法包；坐标适配在 odometry_adapter 
 
 ## 共用启动配置
 
-单车实机从项目的 `config/robot.yaml` 读取雷达、SLAM、RViz2 和 Nav2 参数。先加载 `install/setup.bash`，
-再按功能启动 `ros2 launch navigation_bringup profile.launch.py component:=slam` 等组件。
+单车实机从项目根目录运行 `./tk lidar`、`./tk slam` 和 `./tk rviz`，各命令加载同一份 `config/robot.yaml`。
 用 `slam.backend` 选择后端，在 `slam.mount_file` 中引用 `config/local/` 内的实车标定。
-有图定位和无图导航使用 `component:=odometry` 与 `component:=scan` 提供输入。下列独立入口可用于单模块调试。
+有图定位和无图导航使用 `./tk odom` 与 `./tk scan` 提供输入。下列独立入口可用于单模块调试，运行前需加载 `install/setup.bash`。
 [准备整车配置](../../docs/setup.md#整车配置) · [启动命令](../../README.md#by-hand)
 
 ## MID360
@@ -136,13 +135,15 @@ SLAM 配置从旧 slam_params.yaml 的 slam_toolbox 段迁入，数值基线保�
 
 ## RViz2 看图与保存
 
-启动 `slam.launch.py` 或 `mapping.launch.py` 后，在装有 RViz2 的终端加载同一个 ROS 工作区并打开查看器。
+启动建图后，从项目根目录运行 `./tk rviz`，并保持查看器与建图端使用同一 ROS 域。
 默认俯视图以 `map` 为固定坐标系，订阅 `map` 和 `scan`，同时显示 TF。
 晚启动时 Map 使用可靠、Transient Local 的 QoS 接收最新栅格图，LaserScan 使用 Best Effort。
 
 ```bash
-ros2 launch slam_bringup rviz.launch.py
+./tk rviz
+```
 
+```bash
 # 回放的 SLAM 在 robot1 命名空间，并使用录包 /clock 时
 ros2 launch slam_bringup rviz.launch.py namespace:=robot1 use_sim_time:=true
 ```
@@ -150,24 +151,21 @@ ros2 launch slam_bringup rviz.launch.py namespace:=robot1 use_sim_time:=true
 自定义 SLAM 话题或地图坐标系时，传入实际的 `map_topic`、`scan_topic`、`map_frame`。
 可用 `rviz_config` 指定自己的配置文件。ROS 域和 `use_sim_time` 跟建图端一致。
 检查 Map 和 Laser Scan 的状态，核对 `map → odom → base_link`，再确认墙面和扫描轮廓对齐。
-开发机有可直接运行的 45 秒房间样本，合成地图、scan 和 TF 已通过 ROS 2 回放。
+开发机曾用 45 秒房间样本回放合成地图、scan 和 TF。
 真实 Map Saver 和 Map Server 的保存重载已通过，实际窗口按
 [开发机回放样本](../../docs/VALIDATION.md#开发机回放样本) 验收。
 
-在建图主机用新的文件前缀保存。示例与 Map Studio 共用地图目录，栅格用于查看和定位，位姿图用于续建。
-有 namespace 时，在地图话题和序列化服务前加对应前缀。
+在建图主机上，用启动 SLAM Toolbox 的用户保存。示例与 Map Studio 共用地图目录，栅格用于查看和定位，位姿图用于续建。每次保存使用新名称。
 
 ```bash
-map_base="${MAP_STUDIO_MAPS_DIR:-$TK27_SLAM_ROOT/data/maps}/tinker_loop"
-mkdir -p "$(dirname "$map_base")"
-ros2 run nav2_map_server map_saver_cli -t /map -f "$map_base" --fmt pgm --mode trinary
-ros2 service call /slam_toolbox/serialize_map slam_toolbox/srv/SerializePoseGraph \
-  "{filename: '$map_base'}"
-ls -l "$map_base".yaml "$map_base".pgm "$map_base".posegraph "$map_base".data
+./tk save tinker_loop
 ```
+
+独立入口配置了 namespace 时，直接调用 Nav2 Map Saver 和 SLAM Toolbox 序列化服务，并在地图话题和服务名前加对应前缀。
 
 保存后可用同一套 RViz2 视图验收栅格文件。先停掉发布 `/map` 的建图进程，再在独立终端启动 Map Server。
 以下用前面保存的 `tinker_loop.yaml`，也可替换为合成样本的 `room.yaml` 或回放时另存的栅格 YAML。
+直接运行 ROS 命令的终端先加载 `install/setup.bash`。
 
 ```bash
 map_base="${MAP_STUDIO_MAPS_DIR:-$TK27_SLAM_ROOT/data/maps}/tinker_loop"
@@ -179,7 +177,7 @@ ros2 run nav2_map_server map_server --ros-args -p yaml_filename:="${map_base}.ya
 ```bash
 ros2 lifecycle set /map_server configure
 ros2 lifecycle set /map_server activate
-ros2 launch slam_bringup rviz.launch.py
+./tk rviz
 ```
 
 ## 从位姿图继续建图

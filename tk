@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: ./tk COMMAND
+
+  base           Start the Tracer Mini base driver
+  lidar          Start the MID360 driver
+  slam           Start mapping with the configured backend
+  rviz           Open the SLAM view
+  nav            Start Nav2 in the configured mode
+  odom / scan    Start either input separately for saved-map or mapless navigation
+  status         Check ROS publishers and the Nav2 controller
+  save [NAME]    Save the grid and pose graph on the SLAM host
+  record [NAME]  Record MID360 point clouds and IMU to data/bags
+  studio         Open the Map Studio server
+  poses          Open Map Studio for offline map and pose editing
+
+Start each long-running command in its own terminal. Press Ctrl-C to stop it.
+Robot settings are in config/robot.yaml. Run ./tk for this list.
+EOF
+}
+
+fail() {
+    printf 'tk: %s\n' "$*" >&2
+    exit 1
+}
+
+action=${1:-help}
+if [[ $# -gt 0 ]]; then
+    shift
+fi
+case "$action" in
+    help|-h|--help) usage; exit 0 ;;
+    save|record) [[ $# -le 1 ]] || fail "Usage: ./tk $action [NAME]" ;;
+    base|lidar|slam|rviz|nav|odom|scan|status|studio|poses)
+        [[ $# -eq 0 ]] || fail "Usage: ./tk $action"
+        ;;
+    *) printf 'tk: Unknown command %s. Run ./tk for the command list.\n' "$action" >&2; exit 2 ;;
+esac
+
+script=$(realpath -- "${BASH_SOURCE[0]}")
+workspace=${script%/*}
+cd -- "$workspace"
+setup="$workspace/install/setup.bash"
+[[ -r "$setup" ]] || fail "Workspace is not built. See $workspace/docs/setup.md."
+source "$setup" || fail "Could not load $setup. Check the build and driver environment."
+command -v ros2 >/dev/null || fail "ROS 2 is unavailable after loading $setup."
+
+case "$action" in
+    base)
+        ros2 pkg prefix tracer_base >/dev/null 2>&1 ||
+            fail 'Load the Tracer driver workspace, then run ./tk base again.'
+        exec ros2 launch tracer_base tracer_mini_base.launch.py
+        ;;
+    studio) exec ros2 run map_studio server ;;
+    poses) exec ros2 run map_studio server --no-ros ;;
+    status|save) exec python3 "$workspace/tools/field_ops.py" "$action" "$@" ;;
+    record)
+        name=${1:-}
+        if [[ $# -eq 0 ]]; then
+            name="bag-$(date +%Y%m%d-%H%M%S)"
+        fi
+        [[ "$name" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]{0,99}$ ]] ||
+            fail 'Use up to 100 letters, digits, _ or -. Start with a letter, digit or _.'
+        mkdir -p data/bags
+        bag="$workspace/data/bags/$name"
+        [[ ! -e "$bag" && ! -L "$bag" ]] || fail "Bag already exists at $bag."
+        printf 'Recording to %s\n' "$bag"
+        exec ros2 bag record -o "$bag" /livox/lidar /livox/imu
+        ;;
+    lidar) component=mid360 ;;
+    nav) component=nav2 ;;
+    odom) component=odometry ;;
+    slam|rviz|scan) component=$action ;;
+esac
+
+exec ros2 launch navigation_bringup profile.launch.py "component:=$component"

@@ -53,8 +53,15 @@
 
 ## 生成产物与路径
 
-- 源码工作区以本机的 `build/`、`install/`、`log/` 承载构建与验证产物。在主控从源码重建并核对包前缀，避免把开发机的构建前缀带进运行环境。SDK2 和 Livox 驱动共用独立安装前缀，驱动环境钩子提供库路径。[构建准备](setup.md#构建工作区)
-- `config/local/` 存放车载 JSON 和外参，`data/maps/` 放地图归档，`data/bags/` 放录包。实车文件和测试产物留在工作区本地，版本库保留默认配置、测试脚本和验收记录。RViz2 与 Map Studio 使用同一套栅格图和位姿图归档格式。[开发机复验记录](VALIDATION.md#上车前开发机复验)
+| 路径 | 清理时怎么处理 |
+| --- | --- |
+| `build/`、`install/` | 属于本机 colcon 产物。需要全量重建时清理，重新构建后再运行 `./tk`。 |
+| `log/`、Python 和测试缓存 | 先保留仍需排查的日志与报告，再清理已用完的产物。 |
+| `src/map_studio/web/node_modules/`、`src/map_studio/web/dist/` | 可从锁定的依赖重新生成。需要网页时先执行前端构建，再由 colcon 安装。 |
+| `config/local/`、`config/replay.yaml`、`config/resume.yaml`、`data/maps/`、`data/bags/` | Git 默认忽略。实车标定、现场配置、地图、位姿图和录包按车保留。 |
+| `fast_lio_output/` | 默认的本地算法输出目录。Git 默认忽略，含需复查的点云或运行日志时先归档。 |
+
+清理按具体路径进行。运行中的主控需要 `install/`，独立的 Livox 安装也由其工作区单独管理。迁移主控时携带源码和现场配置与数据，在目标机重新构建。[构建准备](setup.md#构建工作区) · [开发机复验记录](VALIDATION.md#上车前开发机复验)
 
 ## 构建和验证记录
 

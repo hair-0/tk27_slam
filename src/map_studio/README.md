@@ -8,10 +8,10 @@ Ubuntu 22.04 / Humble 开发环境已构建并安装包含续建和起始位姿�
 
 ## 安装与运行
 
-按环境准备文档构建网页、安装 Python Web 依赖并加载工作区。实机模式还需加载底盘驱动环境，使 `tracer_base` 可查。在项目根目录的 `config/local/MID360_config.json` 放置车载 JSON，默认从 `config/robot.yaml` 引用。[Map Studio 环境准备](../../docs/setup.md#map-studio)
+按环境准备文档构建网页和工作区，安装 Python Web 依赖。实机模式还需准备底盘驱动环境，使 `tracer_base` 可查。在项目根目录的 `config/local/MID360_config.json` 放置车载 JSON，默认从 `config/robot.yaml` 引用。从项目根目录启动。[Map Studio 环境准备](../../docs/setup.md#map-studio)
 
 ```bash
-ros2 run map_studio server
+./tk studio
 ```
 
 通过 `http://localhost:9080` 打开界面。在开发机上用 SSH 转发主控的监听端口。
@@ -20,7 +20,13 @@ ros2 run map_studio server
 ssh -N -L 9080:localhost:9080 robot-user@robot-host
 ```
 
-服务与上层代码的 `load_poses` 默认使用项目的 `data/maps/`。可用 `MAP_STUDIO_MAPS_DIR` 设置共同目录，或传入 `--maps-dir` 为本次服务选择已有目录。仅浏览、编辑地图和位姿时可加 `--no-ros`。
+浏览、编辑地图或标记位姿时，可以单独打开编辑器。
+
+```bash
+./tk poses
+```
+
+服务与上层代码的 `load_poses` 默认使用项目的 `data/maps/`。可用 `MAP_STUDIO_MAPS_DIR` 设置共同目录。需要指定服务参数时，先加载 `install/setup.bash`，再直接运行 `ros2 run map_studio server`。其中 `--maps-dir` 为本次服务选择已有目录，`--no-ros` 仅打开地图和位姿编辑。
 
 服务在启动实车任务时读取 `config/robot.yaml`。高级用法可用 `--robot-config` 选择另一份整车配置，用 `--mid360-config` 覆盖其中的雷达 JSON。服务优先使用项目的 `.venv/map-studio`，`MAP_STUDIO_PYTHON` 可指定其他兼容的解释器。通过 `--port` 或 `--web-dir` 可调整端口或静态资源目录。
 
