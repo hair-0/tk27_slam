@@ -2,13 +2,15 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import subprocess
 
 import pytest
 import yaml
 from launch import LaunchContext, LaunchDescription, LaunchDescriptionSource
-from launch.actions import IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, LogInfo, OpaqueFunction
 
 from navigation_bringup import profile as robot_profile
+from navigation_bringup import profile_launch as profile_dispatch
 from navigation_bringup.profile import launch_arguments
 
 
@@ -17,16 +19,32 @@ LAUNCH = SRC / 'navigation_bringup/launch/profile.launch.py'
 EXAMPLE = SRC / 'navigation_config/config/profiles/tinker.example.yaml'
 
 
-@pytest.fixture
-def profile_launch(monkeypatch):
-    spec = importlib.util.spec_from_file_location('profile_launch', LAUNCH)
+def load_launch(path):
+    spec = importlib.util.spec_from_file_location(path.name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    monkeypatch.setattr(module, 'get_package_share_directory', lambda package: str(SRC / package))
-    monkeypatch.setattr(robot_profile, 'get_package_share_directory', lambda package: str(SRC / package))
-    monkeypatch.setattr(module, 'PythonLaunchDescriptionSource',
-                        lambda path: LaunchDescriptionSource(LaunchDescription(), location=path))
     return module
+
+
+@pytest.fixture
+def profile_launch(monkeypatch):
+    monkeypatch.setattr(profile_dispatch, 'get_package_share_directory', lambda package: str(SRC / package))
+    monkeypatch.setattr(robot_profile, 'get_package_share_directory', lambda package: str(SRC / package))
+    monkeypatch.setattr(profile_dispatch, 'PythonLaunchDescriptionSource',
+                        lambda path: LaunchDescriptionSource(LaunchDescription(), location=path))
+    return load_launch(LAUNCH)
+
+
+def dispatch(launcher, context):
+    description = launcher.generate_launch_description()
+    for action in description.entities:
+        if isinstance(action, DeclareLaunchArgument):
+            action.execute(context)
+    [start] = [action for action in description.entities if isinstance(action, OpaqueFunction)]
+    [group] = start.execute(context)
+    actions = group.execute(context)
+    [include] = [action for action in actions if isinstance(action, IncludeLaunchDescription)]
+    return actions, include
 
 
 @pytest.mark.parametrize(('component', 'child'), [
@@ -50,9 +68,7 @@ def test_example_dispatches_one_component(profile_launch, tmp_path, monkeypatch,
     context = LaunchContext()
     context.launch_configurations.update(config_file='robot configs/robot.yaml', component=component,
                                          backend='kiss_icp', wait_for_inputs='false', mode='mapped')
-    [group] = profile_launch._start(context)
-    actions = group.execute(context)
-    [include] = [action for action in actions if isinstance(action, IncludeLaunchDescription)]
+    actions, include = dispatch(profile_launch, context)
     for action in actions[:actions.index(include)]:
         action.execute(context)
     assert context.launch_configurations == {}
@@ -77,8 +93,7 @@ def test_default_profile_dispatches_from_outside_workspace(profile_launch, tmp_p
     monkeypatch.setenv('TK27_SLAM_ROOT', str(SRC.parent))
     context = LaunchContext()
     context.launch_configurations['component'] = 'slam'
-    [group] = profile_launch._start(context)
-    [include] = [action for action in group.execute(context) if isinstance(action, IncludeLaunchDescription)]
+    _, include = dispatch(profile_launch, context)
     assert dict(include.launch_arguments) == {'use_sim_time': 'false', 'backend': 'fast_lio'}
 
 
@@ -88,6 +103,95 @@ def test_show_arguments_does_not_load_a_profile(profile_launch, tmp_path, monkey
     arguments = {argument.name: argument for argument in description.get_launch_arguments()}
     assert arguments['config_file'].default_value is not None
     assert set(arguments['component'].choices) == set(robot_profile.COMPONENTS)
+
+
+ROBOT_ENTRIES = [
+    ('lidar', 'mid360'),
+    ('slam', 'slam'),
+    ('rviz', 'rviz'),
+    ('nav', 'nav2'),
+    ('odom', 'odometry'),
+    ('scan', 'scan'),
+]
+
+
+@pytest.mark.parametrize(('shortcut', 'component'), ROBOT_ENTRIES)
+@pytest.mark.parametrize('custom', [False, True])
+def test_named_launch_matches_generic(profile_launch, tmp_path, monkeypatch, shortcut, component, custom):
+    checkout = tmp_path / 'robot workspace'
+    outside = tmp_path / 'other terminal'
+    outside.mkdir()
+    monkeypatch.chdir(outside)
+    monkeypatch.setenv('TK27_SLAM_ROOT', str(checkout))
+    profile = (outside / 'replay config' if custom else checkout / 'config') / 'robot.yaml'
+    profile.parent.mkdir(parents=True)
+    radar = profile.parent / 'vehicle lidar.json'
+    radar.write_text('{}')
+    data = {'mid360': {'config_path': radar.name}}
+    settings = ''
+    if custom:
+        map_file = profile.parent / 'site map.yaml'
+        map_file.touch()
+        data.update(common={'use_sim_time': component != 'mid360'},
+                    slam={'backend': 'kiss_icp'},
+                    nav2={'mode': 'mapped', 'map': map_file.name})
+    if component in ('slam', 'odometry', 'scan'):
+        settings = ', backend=kiss_icp' if custom else ', backend=fast_lio'
+    elif component == 'nav2':
+        settings = ', mode=mapped' if custom else ', mode=slam'
+    profile.write_text(yaml.safe_dump(data))
+
+    named = load_launch(LAUNCH.parent / f'robot_{shortcut}.launch.py')
+    assert {arg.name for arg in named.generate_launch_description().get_launch_arguments()} == {'config_file'}
+    args = {'config_file': str(profile.relative_to(outside))} if custom else {}
+    generic_context = LaunchContext()
+    generic_context.launch_configurations.update(component=component, **args)
+    named_context = LaunchContext()
+    # A named launch selects its own component without exposing this selector.
+    named_context.launch_configurations.update(component='rviz' if component != 'rviz' else 'nav2', **args)
+
+    _, generic_child = dispatch(profile_launch, generic_context)
+    actions, named_child = dispatch(named, named_context)
+    generic_child.launch_description_source.get_launch_description(generic_context)
+    named_child.launch_description_source.get_launch_description(named_context)
+    assert generic_child.launch_description_source.location == named_child.launch_description_source.location
+    arguments = dict(named_child.launch_arguments)
+    assert arguments == dict(generic_child.launch_arguments)
+    if component == 'mid360':
+        assert arguments['config_path'] == str(radar)
+    else:
+        assert arguments['use_sim_time'] == ('true' if custom else 'false')
+    if component == 'nav2' and custom:
+        assert arguments['map'] == str(map_file)
+        assert arguments['mode'] == 'mapped'
+    [log] = [action for action in actions if isinstance(action, LogInfo)]
+    summary = ''.join(named_context.perform_substitution(part) for part in log.msg)
+    assert summary == f'Robot profile: {profile} (component={component}{settings})'
+
+
+def test_named_launch_reports_missing_profile(profile_launch, tmp_path, monkeypatch):
+    monkeypatch.setenv('TK27_SLAM_ROOT', str(tmp_path))
+    named = load_launch(LAUNCH.parent / 'robot_slam.launch.py')
+    with pytest.raises(ValueError, match='robot.yaml: launch profile must be a file'):
+        dispatch(named, LaunchContext())
+
+
+@pytest.mark.parametrize(('shortcut', 'component'), ROBOT_ENTRIES)
+def test_field_shortcut_still_selects_expected_component(tmp_path, shortcut, component):
+    script = tmp_path / 'tk'
+    script.write_bytes((SRC.parent / 'tk').read_bytes())
+    install = tmp_path / 'install'
+    install.mkdir()
+    (install / 'setup.bash').write_text('export PATH="$PWD/install:$PATH"\n')
+    stub = install / 'ros2'
+    stub.write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
+    stub.chmod(0o755)
+
+    result = subprocess.run(['bash', str(script), shortcut], cwd=tmp_path, text=True,
+                            check=True, capture_output=True)
+    assert result.stdout.splitlines() == [
+        'launch', 'navigation_bringup', 'profile.launch.py', f'component:={component}',
+    ]
 
 
 def test_paths_and_pose_resolve_from_yaml(profile_launch, tmp_path, monkeypatch):

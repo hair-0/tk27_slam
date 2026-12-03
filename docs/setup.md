@@ -97,19 +97,19 @@ MAKEFLAGS=-j2 colcon build --base-paths src --executor sequential
 
 ## 加载运行环境
 
-从项目根目录运行 `./tk` 查看命令。它在构建前也能显示帮助。构建后，现场命令自动加载本项目的安装环境，并沿用调用终端的 ROS 域。从其他目录也可用脚本的绝对路径运行。
-
-```bash
-./tk help
-```
-
-`./tk base` 使用 Tracer Mini 驱动。若构建项目时已加载底盘工作区，它会随项目环境加载。底盘装在单独工作区时，可在运行 `./tk base` 的终端先用 `source /path/to/tracer_ws/install/setup.bash` 加载实际的驱动环境。用 `./tk studio` 启动实车任务的终端同样需要底盘环境。
-
-直接运行 ROS 命令或调试独立 launch 时，手动加载项目安装环境。它会设置 `TK27_SLAM_ROOT`，默认将 ROS 日志放在 `log/ros/`。
+在每个新的 Bash 终端，从项目根目录加载安装环境，再运行 README 的原生 ROS 命令。安装环境会设置 `TK27_SLAM_ROOT`，默认将 ROS 日志放在 `log/ros/`。
 
 ```bash
 source install/setup.bash
 printf '%s\n' "$TK27_SLAM_ROOT"
+```
+
+底盘入口是 `ros2 launch tracer_base tracer_mini_base.launch.py`。若构建项目时已加载底盘工作区，它会随项目环境加载。底盘装在单独工作区时，在启动底盘或运行 Map Studio 实车任务的终端加载实际的底盘驱动环境，例如 `source /path/to/tracer_ws/install/setup.bash`。
+
+`./tk` 保留为现场快捷命令。构建后，它自动加载项目安装环境并沿用当前 ROS 域，也可以从其他目录用脚本的绝对路径运行。构建前仍可查看帮助。
+
+```bash
+./tk help
 ```
 
 多终端使用同一个 `ROS_DOMAIN_ID`。在另一台机器上打开 RViz2 时，使用同一 ROS 域，并确保两台主机上的 `ROS_LOCALHOST_ONLY` 均为 `0` 或未设置。
@@ -167,7 +167,7 @@ cp -n /path/to/your/MID360_config.json config/local/MID360_config.json
 
 在建图主机上，用启动 SLAM Toolbox 的用户执行 `./tk save`。Map Studio 与 `./tk save` 默认使用 `data/maps/`，也可通过 `MAP_STUDIO_MAPS_DIR` 指向已有目录。用 `./tk record` 把原始点云和 IMU 录制到 `data/bags/`。两个命令都可指定新名称，例如 `site_1`，省略时使用时间戳。遇到同名归档时会提示改用新名称。
 
-需要单独回放或续建时，将配置复制为同目录的 `config/replay.yaml` 或 `config/resume.yaml`，从项目根目录使用独立 ROS 启动命令和对应的 `config_file`。同目录复制可保留 `local/` 与 `../data/maps/` 引用。[录包回放](VALIDATION.md#两套后端回放) · [位姿图续建](VALIDATION.md#位姿图续建)
+需要单独回放或续建时，将配置复制为同目录的 `config/replay.yaml` 或 `config/resume.yaml`，从项目根目录运行 `ros2 launch navigation_bringup robot_slam.launch.py config_file:=config/replay.yaml`，续建时把文件名换成 `config/resume.yaml`。同目录复制可保留 `local/` 与 `../data/maps/` 引用。[录包回放](VALIDATION.md#两套后端回放) · [位姿图续建](VALIDATION.md#位姿图续建)
 
 [整车配置](../config/robot.yaml) · [安装外参与坐标系](../src/slam_bringup/README.md#安装配置与-tf)
 
@@ -230,8 +230,8 @@ python3 -m venv --system-site-packages .venv/map-studio
 .venv/map-studio/bin/python -m pip install -r src/map_studio/requirements.txt
 ```
 
-用 `./tk studio` 启动服务。它使用项目内的虚拟环境、`config/robot.yaml` 和 `data/maps/`。仅浏览、编辑地图和标点时用 `./tk poses`。
+用 `ros2 run map_studio server` 启动服务。它使用项目内的虚拟环境、`config/robot.yaml` 和 `data/maps/`。仅浏览、编辑地图和标点时加 `--no-ros`。快捷命令 `./tk studio` 和 `./tk poses` 仍可使用。
 
-高级用法可直接运行 `ros2 run map_studio server`，使用 `MAP_STUDIO_PYTHON` 选择解释器，用 `--robot-config` 选择整车配置，或用 `--mid360-config` 覆盖雷达 JSON。仿真可通过 `TINKER_SIM_ROOT` 或 `sim_base.launch.py` 的 `project_root` 指向 tinker-sim 源码。
+需要覆盖默认设置时，使用 `MAP_STUDIO_PYTHON` 选择解释器，用 `--robot-config` 选择整车配置，或用 `--mid360-config` 覆盖雷达 JSON。仿真可通过 `TINKER_SIM_ROOT` 或 `sim_base.launch.py` 的 `project_root` 指向 tinker-sim 源码。
 
 [Map Studio 使用命令](../src/map_studio/README.md#安装与运行) · [主控验收计划](Migration.md#上车前与实车验收计划)

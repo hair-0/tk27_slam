@@ -201,7 +201,7 @@ ros2 topic echo /livox/imu --once
 # 终端 A
 python3 tools/check_slam.py --output log/slam/fast_lio.json --ros-args -p use_sim_time:=true
 # 终端 B
-ros2 launch navigation_bringup profile.launch.py config_file:=config/replay.yaml component:=slam
+ros2 launch navigation_bringup robot_slam.launch.py config_file:=config/replay.yaml
 # 终端 C
 ros2 bag play data/bags/mid360_loop --rate 1 --clock 100 --topics /livox/lidar /livox/imu
 ```
@@ -210,7 +210,7 @@ ros2 bag play data/bags/mid360_loop --rate 1 --clock 100 --topics /livox/lidar /
 配置的 `slam.backend` 改为 `kiss_icp`，将报告输出改为 `log/slam/kiss_icp.json` 并完整重跑。
 两轮使用相同原始录包、回放速率、外参、裁剪和建图参数。
 记录各自的算法参数、启动日志、关键区段截图和进程资源占用。
-回放时用 `config_file:=config/replay.yaml component:=rviz` 启动查看器，核对 Map、Laser Scan 和 TF。
+回放时用 `ros2 launch navigation_bringup robot_rviz.launch.py config_file:=config/replay.yaml` 启动查看器，核对 Map、Laser Scan 和 TF。
 先让地图稳定，再启动一次 RViz2，确认晚加入也能读到最新栅格。
 报告检查 frame、递增时间戳、同时间戳的 odom/TF 位姿、scan 到基座 TF 的时间匹配，
 并要求收到 `map → odom` 和至少两张内容不同的地图。报告也检查同时发布同一传感器或建图话题的
@@ -343,7 +343,7 @@ ls -l "$save_dir/room_saved.yaml" "$save_dir/room_saved.pgm"
 查看 launch 参数和 Nav2 合成结果时可直接运行下面的命令。
 
 ```bash
-ros2 launch navigation_bringup profile.launch.py --show-args
+ros2 launch navigation_bringup robot_nav.launch.py --show-args
 ros2 launch navigation_bringup navigation.launch.py --show-args
 ros2 launch slam_bringup slam.launch.py --show-args
 ros2 run navigation_bringup render_config --mode mapless --controller mppi
@@ -373,7 +373,7 @@ done
    停止上一轮建图。续建使用与原图一致的扫描坐标系及几何配置。
 2. 提供同一几何配置的 MID360 输入，可使用真机传感器或者已知起点的录包。可把 `config/robot.yaml` 复制为
    `config/resume.yaml`，填写 `slam.pose_graph`（如 `../data/maps/tinker_loop`）和 `slam.start_pose`，
-   从项目根目录用 `config_file:=config/resume.yaml component:=slam` 续建。
+   从项目根目录用 `ros2 launch navigation_bringup robot_slam.launch.py config_file:=config/resume.yaml` 续建。
    回放时设 `common.use_sim_time: true` 并播放 `/clock`。核对日志出现 `Restored occupancy grid received`，
    并在 RViz2 中确认出现原地图。
 3. 等首帧匹配后检查 `map → base_link` 和机器人在旧图里的朝向与位置。确认对齐后进入新区域，

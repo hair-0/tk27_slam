@@ -79,18 +79,18 @@ Ubuntu 22.04 / ROS 2 Humble
 
 ## 启动与运行关系
 
-日常实车运行用 `./tk` 选择要启动的进程。脚本从当前代码目录加载本机安装环境，再调用已有的 ROS 入口。每个组件保持前台运行，可以单独关闭和重启。[现场命令](../README.md#by-hand)
+日常实车运行使用 `navigation_bringup` 的 `robot_*.launch.py` 入口。每个入口只启动一个组件，可在前台单独关闭和重启。`./tk` 保留为快捷命令，自动加载本机安装环境，并通过兼容入口 `profile.launch.py component:=...` 启动同一组件。[现场命令](../README.md#by-hand)
 
-底层 `navigation_bringup/profile.launch.py` 从 `TK27_SLAM_ROOT` 下的 `config/robot.yaml` 读取参数，以 `component` 选择一层。单车入口使用根命名空间。从项目根目录回放时，通过 `config_file:=config/replay.yaml` 选择单独配置，SLAM 与 RViz2 共用 `use_sim_time: true`，由 rosbag 提供点云、IMU 和 `/clock`。YAML 中的相对文件路径以所选配置所在目录为基准。[整车配置](../config/robot.yaml)
+原生和快捷入口共用整车配置解析与分发，默认读取 `TK27_SLAM_ROOT` 下的 `config/robot.yaml`。启动日志显示实际使用的配置路径和组件，适用时同时显示里程计后端或 Nav2 模式。单车入口使用根命名空间。从项目根目录回放时，通过 `config_file:=config/replay.yaml` 选择单独配置，SLAM 与 RViz2 共用 `use_sim_time: true`，由 rosbag 提供点云、IMU 和 `/clock`。YAML 中的相对文件路径以所选配置所在目录为基准。[整车配置](../config/robot.yaml)
 
 | 入口 | 负责启动 | 主要配置 |
 | --- | --- | --- |
-| `component:=mid360` | 独立 Livox 驱动节点，按 10 Hz 发布雷达点云，点云 frame ID 为 `livox360`，同时发布 IMU。 | `mid360.config_path`。使用实时时钟。 |
-| `component:=slam` | 所选算法、基座适配器、车体裁剪、LaserScan 转换与 SLAM Toolbox。 | `slam.backend`、可选参数文件、续建位姿图与起点。 |
-| `component:=rviz` | 独立 RViz2 进程，显示栅格、LaserScan 和 TF。 | `rviz.rviz_config`、map frame 与话题。 |
-| `component:=odometry` | 所选算法和基座适配器。 | 共用 `slam.backend`、安装外参和算法参数。 |
-| `component:=scan` | 车体裁剪和 LaserScan 转换。 | 共用 `slam.backend`、安装外参和扫描参数。 |
-| `component:=nav2` | 用外部基座里程计启动选定的 Nav2 模式。 | `nav2.mode`、有图模式的 `nav2.map`、控制器、车型文件、参数覆盖和输入超时。默认车型为 `tinker_slam.yaml`。 |
+| `robot_lidar.launch.py` | 独立 Livox 驱动节点，按 10 Hz 发布雷达点云，点云 frame ID 为 `livox360`，同时发布 IMU。 | `mid360.config_path`。使用实时时钟。 |
+| `robot_slam.launch.py` | 所选算法、基座适配器、车体裁剪、LaserScan 转换与 SLAM Toolbox。 | `slam.backend`、可选参数文件、续建位姿图与起点。 |
+| `robot_rviz.launch.py` | 独立 RViz2 进程，显示栅格、LaserScan 和 TF。 | `rviz.rviz_config`、map frame 与话题。 |
+| `robot_odom.launch.py` | 所选算法和基座适配器。 | 共用 `slam.backend`、安装外参和算法参数。 |
+| `robot_scan.launch.py` | 车体裁剪和 LaserScan 转换。 | 共用 `slam.backend`、安装外参和扫描参数。 |
+| `robot_nav.launch.py` | 用外部基座里程计启动选定的 Nav2 模式。 | `nav2.mode`、有图模式的 `nav2.map`、控制器、车型文件、参数覆盖和输入超时。默认车型为 `tinker_slam.yaml`。 |
 
 底盘先独立启动。建图时依次启动 MID360、SLAM 和 RViz2，确认地图、scan 与 TF 正常后再接入在线 Nav2。有图和无图导航使用 `odometry` 与 `scan` 两个组件作为输入层。切换到有图定位前结束组合 SLAM，让 AMCL 接管 `map → odom`。已有扫描和基座 TF 时可单独使用 `mapping.launch.py` 启动 SLAM Toolbox。[SLAM 接口与独立入口](../src/slam_bringup/README.md)
 

@@ -142,6 +142,11 @@ def launch_arguments(filename, component, *, overrides=None):
     parameters unless an explicit replacement is supplied. Resolve relative
     paths against the YAML's directory.
     """
+    return resolve_launch(filename, component, overrides=overrides)[1]
+
+
+def resolve_launch(filename, component, *, overrides=None):
+    """Return the resolved profile path and arguments for one component."""
     if component not in COMPONENTS:
         raise ValueError(f'unknown profile component {component!r}')
     if filename is None:
@@ -195,4 +200,4 @@ def launch_arguments(filename, component, *, overrides=None):
         if 'input_timeout' in arguments:
             arguments['input_timeout'] = str(arguments['input_timeout'])
         arguments['odometry'] = 'external'
-    return arguments
+    return path, arguments
